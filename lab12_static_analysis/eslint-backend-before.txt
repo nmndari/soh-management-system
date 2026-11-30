@@ -1,0 +1,25 @@
+$ cd backend && npx eslint .
+C:\process\soh-management-system\backend\src\middlewares\errorHandler.js
+  10:1  warning  Unused eslint-disable directive (no problems were reported from 'no-unused-vars')
+
+C:\process\soh-management-system\backend\src\repositories\transaction.repository.js
+  15:18  error  't' is defined but never used. Allowed unused args must match /^_/u  no-unused-vars
+
+C:\process\soh-management-system\backend\src\services\announcement.service.js
+  45:13  warning  'id' is already declared in the upper scope on line 44 column 9  no-shadow
+
+C:\process\soh-management-system\backend\src\services\complaint.service.js
+  103:13  warning  'id' is already declared in the upper scope on line 102 column 9  no-shadow
+
+C:\process\soh-management-system\backend\src\services\meeting.service.js
+  59:13  warning  'id' is already declared in the upper scope on line 58 column 9  no-shadow
+
+C:\process\soh-management-system\backend\src\services\poll.service.js
+  86:13  warning  'id' is already declared in the upper scope on line 85 column 9  no-shadow
+
+C:\process\soh-management-system\backend\src\services\resident.service.js
+  57:13  warning  'id' is already declared in the upper scope on line 56 column 9  no-shadow
+
+✖ 7 problems (1 error, 6 warnings)
+  0 errors and 1 warning potentially fixable with the `--fix` option.
+

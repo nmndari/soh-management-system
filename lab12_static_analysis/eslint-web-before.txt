@@ -1,0 +1,6 @@
+$ cd web && npx eslint .
+C:\process\soh-management-system\web\src\pages\Expenses.jsx
+  13:3  error  'ArrowDownRight' is defined but never used. Allowed unused vars must match /^_/u  no-unused-vars
+
+✖ 1 problem (1 error, 0 warnings)
+
