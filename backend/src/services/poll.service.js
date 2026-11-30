@@ -82,13 +82,13 @@ export async function create(sohId, adminId, { options, action, ...data }) {
   assertDates(data)
   const status = action === 'publish' ? 'active' : 'draft'
 
-  const id = await withTransaction(async (conn) => {
+  const newId = await withTransaction(async (conn) => {
     const { id } = await repo.create(sohId, { ...toRow(data), status, createdBy: adminId }, conn)
     await repo.replaceOptions(id, options, conn)
     if (status === 'active') await notifyPublished(sohId, { ...data, id }, conn)
     return id
   })
-  return getById(sohId, id)
+  return getById(sohId, newId)
 }
 
 /** Санал авч эхэлсэн асуулгыг өөрчилбөл үр дүн гажна — зөвхөн ноорог засна */

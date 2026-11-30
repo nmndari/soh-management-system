@@ -55,13 +55,13 @@ export async function create(sohId, adminId, { action, agenda = [], ...data }) {
   const meeting = { ...data, status }
   assertLink(meeting)
 
-  const id = await withTransaction(async (conn) => {
+  const newId = await withTransaction(async (conn) => {
     const { id } = await repo.create(sohId, { ...toRow(meeting), createdBy: adminId }, conn)
     await repo.replaceAgenda(id, agenda, conn)
     await notifyIfNeeded(sohId, { ...meeting, id }, conn)
     return id
   })
-  return getById(sohId, id)
+  return getById(sohId, newId)
 }
 
 export async function update(sohId, id, { action, agenda = [], ...data }) {

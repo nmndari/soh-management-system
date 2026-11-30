@@ -53,7 +53,7 @@ async function assertEntrance(sohId, entrance) {
 export async function create(sohId, data) {
   await assertEntrance(sohId, data.entrance)
 
-  const id = await withTransaction(async (conn) => {
+  const newId = await withTransaction(async (conn) => {
     const { id } = await repo.create(sohId, data, conn)
     // Шинэ оршин суугчид энэ сарын нэхэмжлэл үүсгэнэ
     await feeService.ensureCurrentCharge(sohId, id, currentPeriod(), conn)
@@ -71,7 +71,7 @@ export async function create(sohId, data) {
     return id
   })
 
-  return getById(sohId, id)
+  return getById(sohId, newId)
 }
 
 export async function update(sohId, id, data) {

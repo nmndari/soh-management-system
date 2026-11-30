@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Wallet,
   Plus,
@@ -41,7 +41,8 @@ const emptyForm = {
 function Residents() {
   const [residents, setResidents] = useState([])
   const [stats, setStats] = useState({ total: 0, paid: 0, unpaid: 0 })
-  const [loading, setLoading] = useState(true)
+  const [reloadToken, setReloadToken] = useState(0)
+  const [loadedKey, setLoadedKey] = useState(null)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const [entranceFilter, setEntranceFilter] = useState('Бүх орц')
@@ -53,30 +54,41 @@ function Residents() {
 
   const debouncedSearch = useDebounced(search)
 
-  // Шүүлтүүрийг сервер гүйцэтгэнэ
-  const loadResidents = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [list, summary] = await Promise.all([
-        listResidents({
-          search: debouncedSearch,
-          entrance: entranceFilter,
-          status: statusFilter,
-        }),
-        getResidentStats(),
-      ])
-      setResidents(list.items)
-      setStats(summary)
-    } catch (err) {
-      alert(errorText(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch, entranceFilter, statusFilter])
+  // Шүүлтүүр эсвэл reloadToken өөрчлөгдөхөд дахин ачаална.
+  // Ачаалж буй эсэхийг "хариу нь ирсэн хүсэлт" одоогийнхтой таарч байгаагаар тооцно.
+  const requestKey = `${debouncedSearch}|${entranceFilter}|${statusFilter}|${reloadToken}`
+  const loading = loadedKey !== requestKey
+  const reload = () => setReloadToken((token) => token + 1)
 
+  // Шүүлтүүрийг сервер гүйцэтгэнэ
   useEffect(() => {
-    loadResidents()
-  }, [loadResidents])
+    let cancelled = false
+
+    Promise.all([
+      listResidents({
+        search: debouncedSearch,
+        entrance: entranceFilter,
+        status: statusFilter,
+      }),
+      getResidentStats(),
+    ])
+      .then(([list, summary]) => {
+        if (cancelled) return
+        setResidents(list.items)
+        setStats(summary)
+      })
+      .catch((err) => {
+        if (!cancelled) alert(errorText(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey)
+      })
+
+    // Шүүлтүүр солигдвол хуучин хүсэлтийн хариуг хаяна
+    return () => {
+      cancelled = true
+    }
+  }, [debouncedSearch, entranceFilter, statusFilter, requestKey])
 
   const activeCount = stats.paid
   const inactiveCount = stats.unpaid
@@ -117,7 +129,7 @@ function Residents() {
       setShowModal(false)
       setSelectedResident(null)
       setForm(emptyForm)
-      await loadResidents()
+      reload()
     } catch (err) {
       alert(errorText(err))
     } finally {
@@ -130,7 +142,7 @@ function Residents() {
 
     try {
       await deleteResident(id)
-      await loadResidents()
+      reload()
     } catch (err) {
       alert(errorText(err))
     }
@@ -145,7 +157,7 @@ function Residents() {
 
     try {
       await recordPayment(resident)
-      await loadResidents()
+      reload()
     } catch (err) {
       alert(errorText(err))
     }

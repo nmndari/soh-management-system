@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Plus,
   Search,
@@ -59,7 +59,8 @@ const formatDate = (date) => {
 function Meetings() {
   const [meetings, setMeetings] = useState([])
   const [stats, setStats] = useState({ total: 0, upcoming: 0, completed: 0, draft: 0 })
-  const [loading, setLoading] = useState(true)
+  const [reloadToken, setReloadToken] = useState(0)
+  const [loadedKey, setLoadedKey] = useState(null)
 
   // Search and filters
   const [search, setSearch] = useState('')
@@ -75,32 +76,41 @@ function Meetings() {
   // Form state
   const [form, setForm] = useState(emptyForm)
 
-  // Жагсаалт ба статистикийг серверээс авна (шүүлтүүрийг сервер хийнэ)
-  const loadMeetings = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [list, summary] = await Promise.all([
-        listMeetings({ search: debouncedSearch, status: statusFilter, type: typeFilter }),
-        getMeetingStats(),
-      ])
-      setMeetings(list.items)
-      setStats(summary)
-    } catch (err) {
-      alert(errorText(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch, statusFilter, typeFilter])
+  // Шүүлтүүр эсвэл reloadToken өөрчлөгдөхөд дахин ачаална
+  const requestKey = `${debouncedSearch}|${statusFilter}|${typeFilter}|${reloadToken}`
+  const loading = loadedKey !== requestKey
 
+  // Жагсаалт ба статистикийг серверээс авна (шүүлтүүрийг сервер хийнэ)
   useEffect(() => {
-    loadMeetings()
-  }, [loadMeetings])
+    let cancelled = false
+
+    Promise.all([
+      listMeetings({ search: debouncedSearch, status: statusFilter, type: typeFilter }),
+      getMeetingStats(),
+    ])
+      .then(([list, summary]) => {
+        if (cancelled) return
+        setMeetings(list.items)
+        setStats(summary)
+      })
+      .catch((err) => {
+        if (!cancelled) alert(errorText(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey)
+      })
+
+    // Шүүлтүүр солигдвол хуучин хүсэлтийн хариуг хаяна
+    return () => {
+      cancelled = true
+    }
+  }, [debouncedSearch, statusFilter, typeFilter, requestKey])
 
   // Үйлдэл хийгээд жагсаалтыг дахин ачаална
   const run = async (action) => {
     try {
       await action()
-      await loadMeetings()
+      setReloadToken((token) => token + 1)
       return true
     } catch (err) {
       alert(errorText(err))

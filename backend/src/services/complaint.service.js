@@ -99,7 +99,7 @@ export async function addAdminReply(sohId, adminId, id, message) {
 export async function createByResident(resident, data, imageUrls) {
   if (data.categoryId) await assertCategory(resident.sohId, data.categoryId, 'complaint')
 
-  const id = await withTransaction(async (conn) => {
+  const newId = await withTransaction(async (conn) => {
     const { id } = await repo.create(
       resident.sohId,
       { ...data, residentId: resident.id, imageUrls },
@@ -118,7 +118,7 @@ export async function createByResident(resident, data, imageUrls) {
     )
     return id
   })
-  return getForResident(resident, id)
+  return getForResident(resident, newId)
 }
 
 export async function listForResident(resident, filters) {

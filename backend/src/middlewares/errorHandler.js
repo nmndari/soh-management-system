@@ -7,7 +7,7 @@ export function notFoundHandler(req, res) {
   })
 }
 
-// eslint-disable-next-line no-unused-vars
+// Express алдааны middleware-ийг 4 параметрээр таньдаг тул _next-ийг хасаж болохгүй
 export function errorHandler(err, req, res, _next) {
   if (err instanceof ZodError) {
     const fields = {}
