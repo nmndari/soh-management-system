@@ -154,9 +154,9 @@ export const meeting = z.object({
 })
 
 /* ---------- Санал асуулга (админ) ---------- */
-const dateTime = z
-  .string()
-  .datetime({ offset: true, message: "ISO 8601 хэлбэртэй байна (жишээ: '2026-11-25T18:00:00+08:00')" })
+// zod 4: z.string().datetime() → z.iso.datetime()
+const dateTime = z.iso
+  .datetime({ offset: true, error: "ISO 8601 хэлбэртэй байна (жишээ: '2026-11-25T18:00:00+08:00')" })
   .nullish()
   .transform((v) => v || null)
 
