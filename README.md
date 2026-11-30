@@ -286,7 +286,7 @@ cd web && npm audit
 
 ### Алхам 7. CI-д нэгтгэх
 
-Лекц 11-д үүсгэсэн [`.github/workflows/test.yml`](.github/workflows/test.yml)-ийг өргөтгөсөн. `main` руу push хийх болон pull request бүр дээр хоёр job зэрэг ажиллана:
+Лаб 11-д үүсгэсэн [`.github/workflows/test.yml`](.github/workflows/test.yml)-ийг өргөтгөсөн. `main` руу push хийх болон pull request бүр дээр хоёр job зэрэг ажиллана:
 
 | Job | Алхмууд |
 |---|---|
