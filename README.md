@@ -160,26 +160,28 @@ GitHub Actions ашиглан CI pipeline-ийн ажиллагааг туршс
 
 ![GitHub Actions-ийн амжилттай run](lab11_screenshots/fix_fail_test_pr.png)
 
-## 6. Лаборатори 12: Статик шинжилгээ, эмзэг байдал илрүүлэх
+# Лаборатори 12: Статик шинжилгээ, эмзэг байдал илрүүлэх
 
-### Зорилго
+Энэхүү лабораторийн ажлаар төслийн `backend` болон `web` хэсгүүдэд статик шинжилгээ (linting) хийж кодын алдаа, хэв маягийн зөрчлийг цэгцэлсэн ба `npm audit` ашиглан гуравдагч талын сангийн эмзэг байдлыг илрүүлж, эрсдэлээр ангилан засаж, CI pipeline-д нэгтгэлээ.
 
-1. Linter тохируулж, кодын стиль болон алдааг автоматаар илрүүлэх.
-2. Dependency scanning ашиглан гуравдагч талын сангийн эмзэг байдлыг олох.
-3. Илэрсэн асуудлыг ач холбогдлоор нь ангилж, засах төлөвлөгөө гаргах.
+## Зорилго
 
-### Ашигласан хэрэгсэл
+1. **Linter ашиглах:** Код бичих явцад гардаг энгийн алдаа болон дүрмийн зөрчлийг автоматаар илрүүлж засах.
+2. **Dependency scan хийх:** Төслийн ашиглаж буй сангуудад мэдэгдэж буй аюулгүй байдлын эмзэг байдал байгаа эсэхийг шалгах.
+3. **Эрсдэлээр ангилах:** Илэрсэн асуудлуудыг хэр аюултайгаар нь эрэмбэлж, **алийг нь** яаралтай засах, **алийг нь** яагаад хойшлуулах төлөвлөгөө гаргах.
 
-| Хэрэгсэл | Хувилбар | Хаана |
-|---|---|---|
-| ESLint (`@eslint/js` recommended) | 9.39.1 | `web/`, `backend/` |
-| eslint-plugin-react, react-hooks, react-refresh | 7.37.5, 5.2.0, 0.4.24 | `web/` |
-| oxlint (төсөлд өмнө нь байсан) | 1.94.0 | `web/` |
-| npm audit | npm 11.19.0 | `web/`, `backend/` |
+## Ашигласан хэрэгсэл
 
-Бүх гаралтын файл [`lab12_static_analysis/`](lab12_static_analysis/) хавтсанд байна.
+| Хэрэгсэл | Хувилбар | Хаана | Зориулалт |
+|---|---|---|---|
+| ESLint (`@eslint/js` recommended) | 9.39.1 | `web/`, `backend/` | JavaScript / React кодын алдаа ба дүрмийн шалгалт |
+| `eslint-plugin-react`, `react-hooks`, `react-refresh` | 7.37.5, 5.2.0, 0.4.24 | `web/` | React hook болон компонент зөв хэрэглэгдэж буйг шалгах |
+| `oxlint` (төсөлд өмнө нь байсан) | 1.94.0 | `web/` | Хурдан ажилладаг нэмэлт linter |
+| `npm audit` | npm 11.19.0 | `web/`, `backend/` | Суулгасан сангуудын аюулгүй байдлын эмзэг байдлын шалгалт |
 
-### Алхам 1–2. Linter суулгаж, тохиргоо үүсгэх
+Шалгалтын түүхий гаралтууд [`lab12_static_analysis/`](lab12_static_analysis/) хавтсанд хадгалагдсан.
+
+## Суулгалт ба тохиргоо
 
 ```bash
 cd backend
@@ -189,12 +191,13 @@ cd ../web
 npm install --save-dev eslint @eslint/js globals eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-react-refresh
 ```
 
-ESLint 9-өөс эхлэн `.eslintrc` хуучирсан тул тохиргоог шинэ **flat config** хэлбэрээр `eslint.config.js` файлд бичсэн:
+ESLint 9-өөс эхлэн **flat config** (`eslint.config.js`) хэлбэрийг ашигласан:
+- [`backend/eslint.config.js`](backend/eslint.config.js): Node.js-ийн глобал хувьсагчид болон `eqeqeq`, `no-var`, `prefer-const`, `no-shadow`, `no-duplicate-imports`, `no-throw-literal` зэрэг дүрмүүд.
+- [`web/eslint.config.js`](web/eslint.config.js): React hook-ийн дүрэм, JSX доторх хувьсагчийн хэрэглээг таних `react/jsx-uses-vars`, Jest тестийн глобал хувьсагчид.
 
-- [`backend/eslint.config.js`](backend/eslint.config.js): `js.configs.recommended` суурь багц, Node орчны глобал хувьсагчид, нэмэлт дүрмүүд (`eqeqeq`, `no-var`, `prefer-const`, `no-shadow`, `no-duplicate-imports`, `no-throw-literal`).
-- [`web/eslint.config.js`](web/eslint.config.js): суурь багц, React hook-ийн дүрмүүд, JSX доторх хувьсагчийн хэрэглээг таних `react/jsx-uses-vars`, Jest тестийн глобал хувьсагчид.
+## Статик шинжилгээ ба засвар
 
-### Алхам 3. Linter ажиллуулах (засварын өмнө)
+### Засварын өмнө
 
 ```bash
 cd backend && npx eslint .
@@ -207,20 +210,20 @@ cd web && npx eslint . && npx oxlint src
 | ESLint — web | 1 | 0 | [eslint-web-before.txt](lab12_static_analysis/eslint-web-before.txt) |
 | oxlint — web | 0 | 6 | [oxlint-web-before.txt](lab12_static_analysis/oxlint-web-before.txt) |
 
-ESLint болон oxlint хоёулаа `ArrowDownRight` импортыг илрүүлсэн. Давхардлыг нэг гэж тооцвол **нийт 13 асуудал** илэрсэн.
+ESLint болон oxlint хоёулаа `Expenses.jsx` дээрх `ArrowDownRight` импортыг илрүүлсэн. Давхардлыг нэг гэж тооцвол **нийт 12 асуудал** (**2 error, 10 warning**) илэрсэн.
 
-### Алхам 4. Илэрсэн асуудлыг засах
+### Илэрсэн асуудлууд ба шийдэл
 
-| № | Файл | Дүрэм | Асуудал | Хэрхэн зассан |
-|---|---|---|---|---|
-| 1 | `backend/src/repositories/transaction.repository.js` | `no-unused-vars` (error) | `columns(t)` функцийн `t` параметр ашиглагдаагүй | Функцийг `COLUMNS` тогтмол болгосон |
-| 2 | `backend/src/middlewares/errorHandler.js` | Unused eslint-disable (warning) | Шаардлагагүй `eslint-disable` тайлбар | Хасаж, Express-ийн алдааны middleware яагаад 4 параметртэйг тайлбарласан |
-| 3–7 | `backend/src/services/{announcement,complaint,meeting,poll,resident}.service.js` | `no-shadow` (warning) | Транзакц доторх `id` гадна талын `id`-г халхалж байсан | Гадна талын хувьсагчийг `newId` болгосон |
-| 8 | `web/src/pages/Expenses.jsx` | `no-unused-vars` (error) | `ArrowDownRight` импорт ашиглагдаагүй | Импортыг хассан |
-| 9 | `web/src/pages/Dashboard.jsx` | `react(purity)` (warning) | Render бүрт `new Date()` дуудагдаж байсан | `useState(() => new Date())` болгож нэг удаа үүсгэдэг болгосон |
-| 10–13 | `web/src/pages/{Residents,Expenses,Announcements,Meetings}.jsx` | `react(set-state-in-effect)` (warning) | `useEffect` дотор `setLoading(true)`-г шууд дуудаж нэмэлт render үүсгэж байсан | Ачааллын төлвийг "хариу нь ирсэн хүсэлт" одоогийнхтой таарч байгаагаар тооцдог болгосон. Мөн шүүлтүүр солигдоход хуучин хүсэлтийн хариуг хаядаг (`cancelled`) болгосон. Ингэснээр хайлтыг хурдан бичих үед хуучин хариу шинэ хариуг дардаг байсан алдаа давхар засагдсан |
+| № | Файл | Ямар асуудал байсан бэ? | Хэрхэн зассан бэ? |
+|---|---|---|---|
+| 1 | `backend/src/repositories/transaction.repository.js` | `columns(t)` функц `t` параметр авдаг ч ашиглаагүй (`no-unused-vars`, error) | Шууд `COLUMNS` тогтмол болгосон |
+| 2 | `backend/src/middlewares/errorHandler.js` | Хэрэггүй болсон `eslint-disable` тайлбар үлдсэн (warning) | Илүү тайлбарыг хасаж, Express error middleware яагаад 4 параметртэйг тайлбарласан |
+| 3–7 | `backend/src/services/{announcement,complaint,meeting,poll,resident}.service.js` | Дотоод блок дахь `id` гадна талын `id`-г халхалсан (`no-shadow`, warning) | Гадна талын хувьсагчийг `newId` болгосон |
+| 8 | `web/src/pages/Expenses.jsx` | `ArrowDownRight` импорт ашиглагдаагүй (`no-unused-vars`, error) | Ашиглагдаагүй импортыг устгасан |
+| 9 | `web/src/pages/Dashboard.jsx` | Render бүрд `new Date()` дуудагдаж байсан (`react(purity)`, warning) | `useState(() => new Date())` болгож нэг удаа үүсгэдэг болгосон |
+| 10–12 | `web/src/pages/{Residents,Expenses,Announcements,Meetings}.jsx` | `useEffect` дотор `setLoading(true)` дуудаж нэмэлт render үүсгэсэн (`react(set-state-in-effect)`, warning) | Одоогийн хүсэлтийн хариу ирсэн эсэхээр ачааллыг тооцдог болгож, шүүлтүүр солигдоход хуучин хариу шинэ хариуг дардаг (`race condition`) алдааг зассан |
 
-**Засварын дараах үр дүн:**
+### Засварын дараах үр дүн
 
 | Шалгалт | Өмнө | Дараа | Гаралт |
 |---|---|---|---|
@@ -228,90 +231,79 @@ ESLint болон oxlint хоёулаа `ArrowDownRight` импортыг илр
 | ESLint — web | 1 error | **0** | [eslint-web-after.txt](lab12_static_analysis/eslint-web-after.txt) |
 | oxlint — web | 6 warning | **0** | [oxlint-web-after.txt](lab12_static_analysis/oxlint-web-after.txt) |
 
-Засварын дараа вебийн unit тест (4/4) болон `vite build` амжилттай ажилласан.
+Үүний дараа вебийн 4 unit тест болон `vite build` амжилттай ажилласан.
 
-### Алхам 5. Dependency scan (`npm audit`)
+## Dependency scan (`npm audit`)
 
 ```bash
 cd backend && npm audit
 cd web && npm audit
 ```
 
+### Шалгалтын өмнө
+
 | Хэсэг | Critical | High | Moderate | Low | Гаралт |
 |---|---|---|---|---|---|
 | backend | 0 | 5 | 1 | 0 | [npm-audit-backend-before.txt](lab12_static_analysis/npm-audit-backend-before.txt) |
 | web | 0 | 0 | 18 | 0 | [npm-audit-web-before.txt](lab12_static_analysis/npm-audit-web-before.txt) |
 
-### Алхам 6. Үр дүнг ангилж, засах
+### Backend эмзэг байдал ба засвар
 
-**Backend**
+*(Тайлбар: "Тойрч гарах" гэдэг нь тавьсан хязгаарлалт эсвэл шалгалтыг давж өгөгдөл илгээхийг хэлнэ. DoS гэдэг нь тусгай хүсэлтээр сервер эсвэл санах ойг ачаалуулж удаашруулах/гацаах эрсдэл юм.)*
 
-| Сан | Түвшин | Эмзэг байдал | Шийдвэр | Үр дүн |
-|---|---|---|---|---|
-| `multer` ≤2.4.0 | **High** | Олон төрлийн DoS, файлын хэмжээний хязгаарыг тойрох (9 advisory, жишээ нь [GHSA-xf7r-hgr6-v32p](https://github.com/advisories/GHSA-xf7r-hgr6-v32p)) | Шууд шинэчилнэ. Оршин суугчдын гомдлын зураг хүлээн авахад ашиглагддаг тул хамгийн өндөр эрсдэлтэй | 2.0.2 → **2.5.0** |
-| `body-parser` ≤1.20.8 | **High** | Буруу хэмжээ болон шахсан body-оор DoS ([GHSA-v422-hmwv-36x6](https://github.com/advisories/GHSA-v422-hmwv-36x6)) | `express`-ийн дотоод сан. `express`-ийг шинэчилнэ | 1.20.3 → **1.20.9** |
-| `path-to-regexp` <0.1.13 | **High** | Олон параметртэй замаар ReDoS ([GHSA-37ch-88jc-xwx2](https://github.com/advisories/GHSA-37ch-88jc-xwx2)) | `express`-ийн дотоод сан | 0.1.12 → **0.1.13** |
-| `express` ≤4.22.2 | **High** (дээрх сангуудаас) | Эмзэг дотоод сан ашигладаг | `npm audit fix` | 4.21.2 → **4.22.3** |
-| `zod` <4.6.6 | **High** | Том хэмжээтэй массивыг шалгахад санах ой дүүргэх ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)) | Засвар нь зөвхөн 4-р хувилбарт байгаа тул том хувилбар руу шилжсэн (доорх тайлбарыг үзнэ үү) | 3.25 → **4.6.7** |
-| `qs` ≤6.16.0 | Moderate | arrayLimit тойрох, DoS ([GHSA-w7fw-mjwx-w883](https://github.com/advisories/GHSA-w7fw-mjwx-w883)) | `express`-ийн дотоод сан | 6.13.0 → **6.16.2** |
-
-**`zod` 3 → 4 шилжилт:** энэ нь эвдрэлтэй (breaking) шинэчлэл тул кодонд дараах өөрчлөлт хийсэн:
-- `required_error`, `invalid_type_error` → `error`. Хуучнаар нь үлдээвэл монгол алдааны мессеж чимээгүй алга болох байсан.
-- `z.string().datetime()` → `z.iso.datetime()`.
-
-Шилжилтийн дараа validation зөв ажиллаж байгааг баталгаажуулахын тулд [`backend/test/validators.test.js`](backend/test/validators.test.js) дотор 19 unit тест нэмсэн (`npm test`). Мөн серверийг асааж, бодит HTTP хүсэлтээр алдааны мессеж хэвээр ирж байгааг шалгасан.
-
-**Web**
-
-| Сан | Түвшин | Эмзэг байдал | Шийдвэр |
+| Сан | Түвшин | Ямар эмзэг байдал бэ? | Шийдвэр ба үр дүн |
 |---|---|---|---|
-| `glob` 9.0.0–14.0.1 | Moderate | AbortSignal-ийг тойрч файл системээр хайх ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)) | **Түр хүлээн зөвшөөрнө** |
-| `minimatch` 7.0.0–11.0.0 | Moderate | Glob загвараар DoS ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)) | **Түр хүлээн зөвшөөрнө** |
-| `jest` 30 болон түүний дотоод 15 сан | Moderate (дээрх хоёроос) | Эмзэг `glob`, `minimatch` ашигладаг | **Түр хүлээн зөвшөөрнө** |
+| `multer` ≤2.4.0 | **High** | Файл upload хийх үед хэмжээний хязгаар тойрох эсвэл DoS үүсгэх ([GHSA-xf7r-hgr6-v32p](https://github.com/advisories/GHSA-xf7r-hgr6-v32p)). Гомдлын зураг хүлээн авдаг тул хамгийн өндөр эрсдэлтэй | Шууд шинэчилсэн: `2.0.2 → 2.5.0` |
+| `body-parser` ≤1.20.8 | **High** | Буруу хэмжээ эсвэл шахсан хүсэлтийн body-оор DoS үүсгэх ([GHSA-v422-hmwv-36x6](https://github.com/advisories/GHSA-v422-hmwv-36x6)) | `express` шинэчлэхэд хамт шинэчлэгдсэн: `1.20.3 → 1.20.9` |
+| `path-to-regexp` <0.1.13 | **High** | Замын параметр боловсруулалтаар ReDoS (урт/тусгай замаар тааруулах загвар удааширч гацах) үүсгэх ([GHSA-37ch-88jc-xwx2](https://github.com/advisories/GHSA-37ch-88jc-xwx2)) | `express` шинэчлэхэд хамт шинэчлэгдсэн: `0.1.12 → 0.1.13` |
+| `express` ≤4.22.2 | **High** | Дотоод сангуудын (`body-parser`, `path-to-regexp`, `qs`) эмзэг байдлыг өвлөсөн | `npm audit fix` ашиглан `4.21.2 → 4.22.3` болгосон |
+| `zod` <4.6.6 | **High** | Том хэмжээтэй массивыг шалгахад санах ой дүүргэх ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)) | Засвар нь зөвхөн 4-р хувилбарт байгаа тул `3.25 → 4.6.7` болгосон |
+| `qs` ≤6.16.0 | Moderate | Query string (`?a[0]=...` зэрэг)-ийн массивын хязгаарыг тойрч DoS үүсгэх ([GHSA-w7fw-mjwx-w883](https://github.com/advisories/GHSA-w7fw-mjwx-w883)) | `express` шинэчлэхэд хамт шинэчлэгдсэн: `6.13.0 → 6.16.2` |
 
-Шинэчлээгүй шалтгаан:
-- Эдгээр нь зөвхөн тест ажиллуулах `jest`-ийн хөгжүүлэлтийн хамаарал (devDependency). Production build-д ордоггүй: `npm audit --omit=dev` → **0 эмзэг байдал** ([npm-audit-web-prod-after.txt](lab12_static_analysis/npm-audit-web-prod-after.txt)).
-- Хамгийн сүүлийн `jest` 30.5.2 хувилбар ч эмзэг хэвээр. `npm audit fix --force` нь `jest`-ийг 29 рүү буцаадаг бөгөөд энэ нь том хувилбарыг ухраах (breaking) өөрчлөлт.
-- Эмзэг байдал нь зөвхөн хөгжүүлэгчийн өөрийн тестийн файлууд дээр ажилладаг тул халдлагын боломж бага.
+**`zod` 3 → 4 шилжилтийн өөрчлөлт:**
+- `required_error`, `invalid_type_error` → `error` (монгол алдааны мессеж алга болохоос сэргийлсэн).
+- `z.string().datetime()` → `z.iso.datetime()`.
+- [`backend/test/validators.test.js`](backend/test/validators.test.js) дээр 19 unit тест нэмж, бодит HTTP хүсэлтээр validation алдааны мессеж буцаж байгааг баталгаажуулсан.
 
-**Төлөвлөгөө:** `jest` засвартай хувилбар гаргахад шинэчилнэ. CI-ийн `npm audit --audit-level=high` алхам нь эдгээрийн түвшин High болвол pipeline-ийг автоматаар унагана.
+### Web эмзэг байдал ба шийдвэр
 
-**Засварын дараах үр дүн:**
+| Сан | Түвшин | Ямар эмзэг байдал бэ? | Шийдвэр |
+|---|---|---|---|
+| `glob` 9.0.0–14.0.1 | Moderate | Файл хайх үйлдлийг зогсоох `AbortSignal`-ийг тойрч ажиллах ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)) | **Түр хүлээн зөвшөөрсөн** |
+| `minimatch` 7.0.0–11.0.0 | Moderate | Тусгай glob загвараар DoS үүсгэх ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)) | **Түр хүлээн зөвшөөрсөн** |
+| `jest` 30 ба бусад 15 дотоод сан | Moderate | Тестийн хэрэгслийн дотор дээрх `glob`, `minimatch` сангуудыг ашигладаг | **Түр хүлээн зөвшөөрсөн** |
+
+- Зөвхөн тестийн (`devDependency`) сангууд бөгөөд production build-д ордоггүй (`npm audit --omit=dev` → **0 эмзэг байдал**).
+- `jest` 30.5.2 дээр ч засвар гараагүй, харин `npm audit fix --force` нь `jest`-ийг 29 рүү буцааж тестийн тохиргоог эвдэх эрсдэлтэй.
+- Засвартай хувилбар гаргахад шинэчилнэ; түвшин нь **High** болж өсвөл CI pipeline автоматаар унагана.
+
+### Засварын дараах audit үр дүн
 
 | Хэсэг | Өмнө | Дараа | Гаралт |
 |---|---|---|---|
 | backend | 5 High, 1 Moderate | **0** | [npm-audit-backend-after.txt](lab12_static_analysis/npm-audit-backend-after.txt) |
 | web (production) | 0 | **0** | [npm-audit-web-prod-after.txt](lab12_static_analysis/npm-audit-web-prod-after.txt) |
-| web (dev орсон) | 18 Moderate | 18 Moderate (хүлээн зөвшөөрсөн) | [npm-audit-web-after.txt](lab12_static_analysis/npm-audit-web-after.txt) |
+| web (dev орсон) | 18 Moderate | 18 Moderate (түр хүлээн зөвшөөрсөн) | [npm-audit-web-after.txt](lab12_static_analysis/npm-audit-web-after.txt) |
 
-### Алхам 7. CI-д нэгтгэх
+## CI-д нэгтгэх (`.github/workflows/test.yml`)
 
-Лаб 11-д үүсгэсэн [`.github/workflows/test.yml`](.github/workflows/test.yml)-ийг өргөтгөсөн. `main` руу push хийх болон pull request бүр дээр хоёр job зэрэг ажиллана:
+`main` руу push хийх болон pull request нээх бүрд дараах хоёр job зэрэг ажиллана:
 
 | Job | Алхмууд |
 |---|---|
 | `test` (web) | `npm ci` → `npx eslint .` → `npx oxlint src` → `npm test` → `npm audit --audit-level=high` |
 | `backend` | `npm ci --ignore-scripts` → `npx eslint .` → `npm test` → `npm audit --audit-level=high` |
 
-Бусад өөрчлөлт:
-- Node.js 20 хувилбарын дэмжлэг 2026 оны 4-р сард дууссан тул **22** болгосон. Мөн backend-ийн `node --test "test/**/*.test.js"` glob нь Node 21-ээс хойш л ажилладаг.
-- `msnodesqlv8` нь Windows ODBC-ийн native модуль тул `optionalDependencies` руу шилжүүлж, CI дээр `--ignore-scripts`-ээр суулгадаг болгосон. Ингэснээр Linux runner дээр build амжилтгүй болохоос сэргийлнэ.
-- Linter эсвэл тест унах, эсвэл High/Critical эмзэг байдал илрэхэд pipeline амжилтгүй болж, pull request-ийг merge хийхээс өмнө илэрнэ.
+- Node.js хувилбарыг **22** болгосон.
+- `msnodesqlv8`-ийг `optionalDependencies` руу шилжүүлж, CI дээр `--ignore-scripts`-ээр суулгадаг болгосон.
 
-CI-ийн алхмуудыг локал дээр цэвэр хавтсанд дуурайлган ажиллуулахад бүгд амжилттай болсон.
-
-### Локал дээр ажиллуулах командууд
+## Локал дээр ажиллуулах командууд
 
 | Хавтас | Команд | Тайлбар |
 |---|---|---|
-| `web/` | `npm run lint` | ESLint + oxlint |
-| `backend/` | `npm run lint` | ESLint |
-| `backend/` | `npm test` | Validation-ийн unit тест (node:test) |
+| `web/` | `npm run lint` | ESLint болон oxlint ажиллуулах |
+| `backend/` | `npm run lint` | ESLint ажиллуулах |
+| `backend/` | `npm test` | Validation-ийн unit тест ажиллуулах |
 | `web/`, `backend/` | `npm audit` | Сангийн эмзэг байдал шалгах |
-
-### Дүгнэлт
-
-Статик шинжилгээгээр кодонд 13 асуудал илэрсний 2 нь алдаа, 11 нь анхааруулга байсан бөгөөд бүгдийг зассан. Засварын явцад вебийн хайлтын хуудсуудад хуучин хүсэлтийн хариу шинэ хариуг дардаг (race condition) бодит алдааг илрүүлж засаж чадсан. Dependency scan-аар backend-ийн 5 High, 1 Moderate эмзэг байдлыг илрүүлж бүгдийг шинэчилсэн. Үүнд оршин суугчдын зураг хүлээн авдаг `multer`-ийн DoS эмзэг байдал болон эвдрэлтэй шинэчлэл шаардсан `zod` орсон. Вебийн 18 Moderate эмзэг байдал нь зөвхөн тестийн хэрэгсэлд байгаа бөгөөд засвартай хувилбар гараагүй тул үндэслэлтэйгээр түр хүлээн зөвшөөрсөн. Эцэст нь lint, unit тест, эмзэг байдлын шалгалтыг CI pipeline-д нэгтгэснээр цаашид код push хийх бүрт эдгээр шалгалт автоматаар хийгдэнэ.
-
 ## Суулгах
 npm install recharts
