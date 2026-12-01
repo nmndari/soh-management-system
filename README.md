@@ -468,3 +468,104 @@ AI нь одоо байгаа оршин суугчийн нэвтрэлтийн
 Энэ туршилтаар AI-д тодорхой контекст, шаардлага, хязгаарлалт болон хүлээгдэж буй үр дүнг зааж өгөх нь илүү нарийвчлалтай, хэрэгжүүлэх боломжтой хариулт авахад чухал нөлөөтэй болохыг харуулсан.
 
 **Тэмдэглэл:** Энэ туршилтаар AI-д зөвхөн шинжилгээ хийх даалгавар өгсөн бөгөөд кодын файлд өөрчлөлт оруулаагүй.
+
+## 5. AI ашиглан код бичүүлэх
+
+Сайжруулсан prompt ашиглан системийн нэвтрэлтийн функционалтай холбоотой жижиг хэмжээний хөгжүүлэлтийн ажил сонгож, AI-аар email validation функц боловсруулав.
+
+**AI-д өгсөн prompt:**
+
+```text
+I am developing a СӨХ Management System using Flutter.
+
+Implement an email validation function in Dart.
+
+Requirements:
+1. Create a pure function named validateEmail(String email).
+2. Return an error message if the email is empty.
+3. Return an error message if the email format is invalid.
+4. Return null if the email is valid.
+5. Trim leading and trailing whitespace before validation.
+6. Do not modify the existing authentication flow.
+7. Do not modify any unrelated files.
+
+Write the implementation and corresponding unit tests.
+
+Before making changes, explain which files you intend to create or modify.
+```
+
+### 5.1. AI-ийн үүсгэсэн файлууд
+
+AI дараах хоёр файлыг үүсгэсэн.
+
+| Файл | Зориулалт |
+|---|---|
+| `lib/validators/email_validator.dart` | Email validation функц |
+| `test/validators/email_validator_test.dart` | Unit test |
+
+`validateEmail(String email)` функц нь:
+- Хоосон утгыг шалгах.
+- Email форматыг Regex ашиглан шалгах.
+- Эхлэл болон төгсгөлийн зайг арилгах.
+- Зөв email хаягт `null` буцаах.
+- Алдаатай email хаягт Монгол хэлээр алдааны мэдээлэл буцаах.
+
+### 5.2. Эхний Unit Test-ийн үр дүн
+
+AI нийт 5 Unit Test үүсгэсэн бөгөөд бүх тест амжилттай ажилласан гэж мэдээлсэн.
+
+- Нийт тест: 5
+- Амжилттай: 5
+- Амжилтгүй: 0
+
+Мөн одоо байгаа authentication flow болон бусад файлуудад өөрчлөлт оруулаагүй.
+
+## 6. AI-аар кодын Review хийлгэх
+
+AI-аар үүсгэсэн кодыг дахин шалгуулахын тулд дараах prompt ашиглав.
+
+**Ашигласан prompt:**
+
+```text
+Perform a critical code review of the newly implemented
+validateEmail(String email) function and its unit tests.
+
+Do not modify any files.
+
+Review the implementation against these criteria:
+1. Empty and whitespace-only input.
+2. Common email formats.
+3. Leading and trailing whitespace.
+4. Incorrectly accepted invalid email addresses.
+5. Unit test coverage.
+6. Missing edge cases.
+
+Identify potential issues and provide specific examples
+and recommendations.
+```
+
+### 6.1. Review-ийн үр дүн
+
+AI дараах гурван асуудлыг тодорхойлсон.
+
+1. **Email уртын хязгаарлалт:** Одоогийн функц email хаягийн уртыг шалгахгүй байгаа бөгөөд Backend-ийн `schemas.js` файлд 150 тэмдэгтийн хязгаарлалт байгааг илрүүлсэн.
+2. **Email форматын хязгаарлалт:** Одоогийн Regex нь зарим тусгай болон олон улсын email форматыг дэмжихгүй.
+3. **Unit Test-ийн хамрах хүрээ:** Дараалсан цэг, domain-ийн зураас болон бусад edge case-уудын тест дутуу байна.
+
+### 6.2. Review-ийн дүгнэлт
+
+Эхний 5 тест амжилттай болсон боловч энэ нь бүх боломжит оролтын нөхцөл зөв ажиллаж байгааг батлахгүй. AI-ийн Review-ийн үр дүнд Backend болон Frontend-ийн validation шаардлагыг нийцүүлэх, нэмэлт edge case тест бичих шаардлагатай гэж үзсэн.
+
+## 7. Кодын сайжруулалт ба дахин тест хийх
+
+AI-ийн Review-ээр илэрсэн асуудлуудыг засахын тулд дараах сайжруулалтыг хийхээр төлөвлөсөн.
+
+- Backend-ийн 150 тэмдэгтийн email хязгаарлалтыг Frontend талд хэрэгжүүлэх.
+- Email-ийн уртын хязгаартай холбоотой Unit Test нэмэх.
+- Алдаатай email форматын edge case тестүүд нэмэх.
+- Зөв subdomain болон `+tag` бүхий email хаягуудыг шалгах.
+- Одоо байгаа authentication flow-д өөрчлөлт оруулахгүй байх.
+
+### 7.1. Дахин тест хийх үр дүн
+
+Энэ хэсэгт засварын дараа ажиллуулсан Unit Test-ийн бодит үр дүн, амжилттай болон амжилтгүй тестийн тоо, screenshot-ийг оруулна.
