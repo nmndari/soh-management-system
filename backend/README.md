@@ -13,13 +13,23 @@ Node.js + Express + MS SQL Server. Админ вебийн API (`/api/v1/*`). AP
    sqlcmd -S .\SQLEXPRESS -E -I -f 65001 -b -i database\mssql\04_seed_app.sql
    ```
 
-2. Тохиргоо хийнэ:
+2. Тохиргоо хийнэ. Windows дээр:
 
    ```bash
    cd backend
    copy .env.example .env      # JWT_ACCESS_SECRET-д урт санамсаргүй утга тавина
    npm install
    ```
+
+   macOS дээр `msnodesqlv8` native ODBC driver шаардлагагүй тул optional хамаарлыг алгасаж суулгана:
+
+   ```bash
+   cd backend
+   cp .env.example .env
+   npm install --omit=optional
+   ```
+
+   `.env` дотор `DB_DRIVER=tedious` (эсвэл хоосон), SQL Server-ийн hostname, `DB_USER`, `DB_PASSWORD`, `DB_PORT`-ыг тохируулна. SQL Server энэ Mac эсвэл өөр төхөөрөмжөөс холбогдох боломжтой байх шаардлагатай.
 
 3. Серверийг асаана:
 
@@ -39,7 +49,7 @@ Node.js + Express + MS SQL Server. Админ вебийн API (`/api/v1/*`). AP
 
 | `DB_DRIVER` | Нэвтрэлт | Хэзээ |
 |---|---|---|
-| `msnodesqlv8` (анхдагч) | Windows нэвтрэлт, ODBC Driver 17 | Локал SQL Server Express |
+| `msnodesqlv8` (Windows дээрх анхдагч) | Windows нэвтрэлт, ODBC Driver 17 | Локал SQL Server Express |
 | `tedious` | SQL нэвтрэлт (`DB_USER`, `DB_PASSWORD`, `DB_PORT`) | Docker, өөр компьютер. SQL Server дээр TCP болон SQL нэвтрэлтийг асаасан байх ёстой |
 
 ## Бүтэц (3 давхарга)

@@ -11,7 +11,7 @@ export const env = {
   corsOrigin: (process.env.CORS_ORIGIN || 'http://localhost:5173').split(','),
 
   db: {
-    driver: process.env.DB_DRIVER || 'msnodesqlv8',
+    driver: process.env.DB_DRIVER || (process.platform === 'win32' ? 'msnodesqlv8' : 'tedious'),
     server: required('DB_SERVER', '.\\SQLEXPRESS'),
     database: required('DB_DATABASE', 'SohManagementDB'),
     odbcDriver: process.env.DB_ODBC_DRIVER || 'ODBC Driver 17 for SQL Server',

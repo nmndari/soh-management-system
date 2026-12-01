@@ -178,6 +178,13 @@
   color: #8792a2;
 }
 
+.password-hint {
+  margin: 8px 0 0;
+  color: #8792a2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .login-options {
   display: flex;
   justify-content: space-between;

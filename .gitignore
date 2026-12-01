@@ -26,6 +26,21 @@ coverage/
 playwright-report/
 test-results/
 
+# Flutter platform files hidden by the machine-wide .gitignore.
+!soh_app/.gitignore
+!soh_app/android/.gitignore
+!soh_app/ios/.gitignore
+!soh_app/android/gradle/wrapper/gradle-wrapper.jar
+!soh_app/android/gradlew
+!soh_app/android/gradlew.bat
+!soh_app/android/app/src/main/AndroidManifest.xml
+!soh_app/android/app/src/debug/AndroidManifest.xml
+!soh_app/android/app/src/profile/AndroidManifest.xml
+!soh_app/android/app/src/main/res/drawable/launch_background.xml
+!soh_app/android/app/src/main/res/drawable-v21/launch_background.xml
+!soh_app/android/app/src/main/res/values/styles.xml
+!soh_app/android/app/src/main/res/values-night/styles.xml
+
 # Засварлагч, үйлдлийн систем
 .vscode/*
 !.vscode/extensions.json

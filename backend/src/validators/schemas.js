@@ -15,7 +15,14 @@ import {
 /* ---------- Нэвтрэлт ---------- */
 export const login = z.object({
   email: z.string().trim().email('И-мэйл хаяг буруу байна'),
-  password: z.string().min(1, 'Нууц үг оруулна уу'),
+  password: z
+    .string()
+    .min(8, 'Нууц үг 8-аас доошгүй тэмдэгттэй байна')
+    .max(72, 'Нууц үг 72 тэмдэгтээс уртгүй байна')
+    .regex(/[a-z]/, 'Нууц үг жижиг латин үсэг агуулсан байна')
+    .regex(/[A-Z]/, 'Нууц үг том латин үсэг агуулсан байна')
+    .regex(/\d/, 'Нууц үг тоо агуулсан байна')
+    .regex(/[^A-Za-z0-9]/, 'Нууц үг тусгай тэмдэгт агуулсан байна'),
   rememberMe: z.boolean().optional().default(false),
 })
 export const refreshToken = z.object({ refreshToken: z.string().min(10) })

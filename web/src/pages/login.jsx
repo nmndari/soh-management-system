@@ -23,9 +23,24 @@ function Login() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
+  const validatePassword = (value) => {
+    if (value.length < 8) return 'Нууц үг 8-аас доошгүй тэмдэгттэй байна.'
+    if (value.length > 72) return 'Нууц үг 72 тэмдэгтээс уртгүй байна.'
+    if (!/[a-z]/.test(value)) return 'Нууц үг жижиг латин үсэг агуулсан байна.'
+    if (!/[A-Z]/.test(value)) return 'Нууц үг том латин үсэг агуулсан байна.'
+    if (!/\d/.test(value)) return 'Нууц үг тоо агуулсан байна.'
+    if (!/[^A-Za-z0-9]/.test(value)) return 'Нууц үг тусгай тэмдэгт агуулсан байна.'
+    return ''
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    const passwordValidationError = validatePassword(password)
+    if (passwordValidationError) {
+      setError(passwordValidationError)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -117,6 +132,8 @@ function Login() {
                   placeholder="Нууц үгээ оруулна уу"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  minLength={8}
+                  maxLength={72}
                   required
                 />
                 <button
@@ -130,6 +147,9 @@ function Login() {
                     : <Eye size={19} />}
                 </button>
               </div>
+              <p className="password-hint">
+                8–72 тэмдэгт, том ба жижиг латин үсэг, тоо, тусгай тэмдэгт ашиглана уу.
+              </p>
             </div>
 
             <div className="login-options">
