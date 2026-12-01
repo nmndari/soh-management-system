@@ -13,10 +13,23 @@ const errorsOf = (result) =>
 
 describe('Нэвтрэлт', () => {
   it('зөв и-мэйл, нууц үгийг хүлээн авч rememberMe-д анхдагч утга өгнө', () => {
-    const r = s.login.safeParse({ email: ' admin@soh.mn ', password: 'x' })
+    const r = s.login.safeParse({ email: ' admin@soh.mn ', password: 'Admin123!' })
     assert.equal(r.success, true)
     assert.equal(r.data.email, 'admin@soh.mn')
     assert.equal(r.data.rememberMe, false)
+  })
+
+  it('сул нууц үгийг татгалзана', () => {
+    const r = s.login.safeParse({ email: 'admin@soh.mn', password: 'weak' })
+    assert.equal(r.success, false)
+    assert.equal(
+      r.error.issues.some(
+        (issue) =>
+          issue.path.join('.') === 'password' &&
+          issue.message === 'Нууц үг 8-аас доошгүй тэмдэгттэй байна',
+      ),
+      true,
+    )
   })
 
   it('буруу и-мэйлд монгол мессеж өгнө', () => {
