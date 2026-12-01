@@ -35,6 +35,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadHome({bool showInitialLoader = true}) async {
+    if (widget.session.isMock) {
+      if (mounted) {
+        setState(() {
+          _home = ResidentHome.demo(
+            widget.session.resident ?? AuthService.mockResident,
+          );
+          _error = null;
+          _loading = false;
+        });
+      }
+      return;
+    }
+
     if (showInitialLoader && _home == null && mounted) {
       setState(() {
         _loading = true;
@@ -105,6 +118,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 letterSpacing: .55,
               ),
             ),
+            if (widget.session.isMock) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3E5),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'ДЕМО',
+                  style: TextStyle(
+                    color: AppColors.orange,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .4,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -183,6 +215,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               apartment: _home?.resident.apartment ?? savedResident?.apartment,
             ),
             const SizedBox(height: 20),
+            if (widget.session.isMock) ...[
+              const _DemoBanner(),
+              const SizedBox(height: 15),
+            ],
             if (_error != null && _home != null) ...[
               _InlineError(message: _error!),
               const SizedBox(height: 15),
@@ -969,6 +1005,37 @@ class _InlineError extends StatelessWidget {
     child: Text(
       message,
       style: const TextStyle(color: AppColors.red, fontSize: 11, height: 1.4),
+    ),
+  );
+}
+
+class _DemoBanner extends StatelessWidget {
+  const _DemoBanner();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF7E9),
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: const Color(0xFFF1E0BF)),
+    ),
+    child: const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.science_outlined, color: AppColors.orange, size: 17),
+        SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Демо горим: жишээ мэдээлэл харуулж байна. Серверийн бодит мэдээлэл биш.',
+            style: TextStyle(
+              color: Color(0xFF795A2D),
+              fontSize: 11,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

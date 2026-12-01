@@ -37,13 +37,13 @@ DECLARE @cat TABLE (type VARCHAR(20), name NVARCHAR(100), id INT);
 INSERT INTO @cat SELECT type, name, id FROM dbo.categories WHERE soh_id = @soh;
 
 /* Оршин суугчид (Residents.jsx) */
-INSERT INTO dbo.residents (soh_id, last_name, first_name, phone, email, entrance, floor, apartment) VALUES
- (@soh,N'Бат',N'Болд','99112233','bold@gmail.com',1,3,'12'),
- (@soh,N'Дорж',N'Номин','88112233','nomin@gmail.com',1,5,'21'),
- (@soh,N'Ган',N'Анхбаяр','99114455','ankhbayar@gmail.com',2,4,'35'),
- (@soh,N'Цэрэн',N'Саруул','88115566','saruul@gmail.com',2,7,'48'),
- (@soh,N'Мөнх',N'Тэмүүлэн','99001122','temuulen@gmail.com',1,2,'8'),
- (@soh,N'Баяр',N'Энхжин','99117788','enkhjin@gmail.com',3,6,'65');
+INSERT INTO dbo.residents (soh_id, last_name, first_name, phone, email, password_hash, entrance, floor, apartment) VALUES
+ (@soh,N'Бат',N'Болд','99112233','bold@gmail.com','$2a$10$C5yvSgIPMkDoSyLe2iqtXepw0U8kaxAXlZyLVgFhmm7VPEhjVe7bG',1,3,'12'),
+ (@soh,N'Дорж',N'Номин','88112233','nomin@gmail.com',NULL,1,5,'21'),
+ (@soh,N'Ган',N'Анхбаяр','99114455','ankhbayar@gmail.com',NULL,2,4,'35'),
+ (@soh,N'Цэрэн',N'Саруул','88115566','saruul@gmail.com',NULL,2,7,'48'),
+ (@soh,N'Мөнх',N'Тэмүүлэн','99001122','temuulen@gmail.com',NULL,1,2,'8'),
+ (@soh,N'Баяр',N'Энхжин','99117788','enkhjin@gmail.com',NULL,3,6,'65');
 
 /* Сарын төлбөр (US_01): 10 сар бүгд төлсөн, 11 сард Цэрэн Саруул төлөөгүй (вебийн mock-той ижил) */
 INSERT INTO dbo.fee_charges (soh_id, resident_id, period, amount, paid_amount, due_date)

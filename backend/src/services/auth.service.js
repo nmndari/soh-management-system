@@ -44,6 +44,42 @@ export async function loginAdmin(email, password, rememberMe) {
   return { ...tokens, admin: toAdminDto(admin) }
 }
 
+async function issueResidentSession(resident, password) {
+  if (
+    !resident?.passwordHash ||
+    !(await bcrypt.compare(password, resident.passwordHash))
+  ) {
+    throw unauthorized('И-мэйл эсвэл нууц үг буруу байна')
+  }
+
+  const tokens = await issueTokens(
+    resident,
+    'resident',
+    new Date(Date.now() + env.jwt.refreshRememberDays * DAY),
+  )
+  return {
+    ...tokens,
+    resident: {
+      id: resident.id,
+      lastName: resident.lastName,
+      firstName: resident.firstName,
+      phone: resident.phone,
+      entrance: resident.entrance,
+      apartment: resident.apartment,
+    },
+  }
+}
+
+export async function loginResident(email, password) {
+  const resident = await residentRepo.findByEmailForLogin(email.trim().toLowerCase())
+  return issueResidentSession(resident, password)
+}
+
+export async function loginResidentByPhone(phone, password) {
+  const resident = await residentRepo.findByPhoneForLogin(phone.trim())
+  return issueResidentSession(resident, password)
+}
+
 export async function me(adminId) {
   const admin = await adminRepo.findById(adminId)
   if (!admin) throw notFound('Хэрэглэгч олдсонгүй')

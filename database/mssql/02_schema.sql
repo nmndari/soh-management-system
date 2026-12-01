@@ -86,6 +86,7 @@ CREATE TABLE dbo.residents (
     first_name     NVARCHAR(100) NOT NULL,
     phone          VARCHAR(20)   NOT NULL,
     email          VARCHAR(150)  NULL,
+    password_hash  VARCHAR(100)  NULL,
     entrance       TINYINT       NOT NULL,
     floor          SMALLINT      NULL,
     apartment      VARCHAR(10)   NOT NULL,
@@ -97,6 +98,9 @@ CREATE TABLE dbo.residents (
 );
 -- Устгаагүй оршин суугчдын дунд утас давхардахгүй
 CREATE UNIQUE INDEX UX_residents_phone_active ON dbo.residents(phone) WHERE deleted_at IS NULL;
+-- И-мэйл нэвтрэлтэд идэвхтэй оршин суугчдын и-мэйл давхардахгүй
+CREATE UNIQUE INDEX UX_residents_email_active ON dbo.residents(email)
+    WHERE email IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX IX_residents_soh_entrance ON dbo.residents(soh_id, entrance) WHERE deleted_at IS NULL;
 /* ---------- Нэвтрэлт ---------- */
 CREATE TABLE dbo.otp_codes (

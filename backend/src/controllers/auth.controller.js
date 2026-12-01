@@ -5,6 +5,16 @@ export async function login(req, res) {
   res.json({ data: await authService.loginAdmin(email, password, rememberMe) })
 }
 
+export async function residentLogin(req, res) {
+  const { email, password } = req.body
+  res.json({ data: await authService.loginResident(email, password) })
+}
+
+export async function residentPhoneLogin(req, res) {
+  const { phone, password } = req.body
+  res.json({ data: await authService.loginResidentByPhone(phone, password) })
+}
+
 export async function requestOtp(req, res) {
   res.json({ data: await authService.requestOtp(req.body.phone) })
 }

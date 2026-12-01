@@ -1,3 +1,5 @@
+import 'resident_profile.dart';
+
 class ResidentHome {
   const ResidentHome({
     required this.resident,
@@ -14,6 +16,59 @@ class ResidentHome {
   final HomeMeeting? nextMeeting;
   final int pendingPolls;
   final int unreadCount;
+
+  factory ResidentHome.demo(ResidentProfile resident) {
+    final today = DateTime.now();
+    final meetingDate = today.add(const Duration(days: 7));
+    final period = '${today.year}-${today.month.toString().padLeft(2, '0')}';
+    final dueDate =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-10';
+    final meetingDay =
+        '${meetingDate.year}-${meetingDate.month.toString().padLeft(2, '0')}-${meetingDate.day.toString().padLeft(2, '0')}';
+
+    return ResidentHome(
+      resident: HomeResident(
+        id: resident.id,
+        lastName: resident.lastName,
+        firstName: resident.firstName,
+        entrance: resident.entrance,
+        apartment: resident.apartment,
+      ),
+      currentCharge: ResidentCharge(
+        period: period,
+        amount: 35000,
+        paidAmount: 15000,
+        dueDate: dueDate,
+        status: 'partial',
+      ),
+      latestAnnouncements: const [
+        HomeAnnouncement(
+          id: 'demo-announcement-1',
+          title: 'Орцны цэвэрлэгээний хуваарь',
+          date: '2026-12-01',
+          category: 'Мэдээлэл',
+          preview:
+              'Нийтийн эзэмшлийн талбайн цэвэрлэгээ энэ долоо хоногт хуваарийн дагуу хийгдэнэ.',
+        ),
+        HomeAnnouncement(
+          id: 'demo-announcement-2',
+          title: 'Усны шугамын засвар',
+          date: '2026-11-28',
+          category: 'Засвар',
+          preview: 'Засварын үеэр ус түр хугацаанд тасалдаж болзошгүй.',
+        ),
+      ],
+      nextMeeting: HomeMeeting(
+        id: 'demo-meeting-1',
+        title: 'Оршин суугчдын ээлжит хурал',
+        date: meetingDay,
+        time: '18:00',
+        location: 'СӨХ-ийн байр',
+      ),
+      pendingPolls: 1,
+      unreadCount: 2,
+    );
+  }
 
   factory ResidentHome.fromJson(Map<String, dynamic> json) {
     final announcements = json['latestAnnouncements'] as List<dynamic>? ?? [];

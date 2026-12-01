@@ -94,6 +94,25 @@ export const findByPhone = (phone, conn = db) =>
     { phone },
   )
 
+/** И-мэйл, нууц үгээр нэвтрэх оролдлого (нууц үгийн hash-тай). */
+export const findByEmailForLogin = (email, conn = db) =>
+  conn.queryOne(
+    `SELECT id, soh_id AS sohId, last_name AS lastName, first_name AS firstName,
+            phone, entrance, apartment, password_hash AS passwordHash
+     FROM residents
+     WHERE LOWER(email) = @email AND deleted_at IS NULL AND is_active = 1`,
+    { email },
+  )
+
+export const findByPhoneForLogin = (phone, conn = db) =>
+  conn.queryOne(
+    `SELECT id, soh_id AS sohId, last_name AS lastName, first_name AS firstName,
+            phone, entrance, apartment, password_hash AS passwordHash
+     FROM residents
+     WHERE phone = @phone AND deleted_at IS NULL AND is_active = 1`,
+    { phone },
+  )
+
 /** СӨХ мэдэхгүй үед (refresh token) id-аар */
 export const findActiveById = (id, conn = db) =>
   conn.queryOne(

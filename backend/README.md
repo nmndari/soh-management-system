@@ -13,6 +13,8 @@ Node.js + Express + MS SQL Server. Админ вебийн API (`/api/v1/*`). AP
    sqlcmd -S .\SQLEXPRESS -E -I -f 65001 -b -i database\mssql\04_seed_app.sql
    ```
 
+   Одоо байгаа өгөгдлийн санд `database/mssql/05_resident_password_login.sql` миграцыг нэг удаа ажиллуулна. `02_schema.sql` хүснэгтүүдийг шинээр үүсгэдэг тул одоо байгаа өгөгдлийн санд дахин ажиллуулж болохгүй.
+
 2. Тохиргоо хийнэ. Windows дээр:
 
    ```bash
@@ -42,6 +44,8 @@ Node.js + Express + MS SQL Server. Админ вебийн API (`/api/v1/*`). AP
 4. Вебийг асаана (`web/` хавтаст `npm run dev`). Vite `/api/*` хүсэлтийг 4000 порт руу дамжуулна.
 
 Туршилтын админ: `admin@soh.mn` / `Admin123!`
+
+Туршилтын оршин суугчийн и-мэйл эсвэл утас + нууц үгийн нэвтрэлт: `bold@gmail.com` эсвэл `99112233` / `Resident123!` (хөгжүүлэлтийн өгөгдөлд).
 
 Туршилтын оршин суугч (апп): `99112233` утсаар `POST /api/v1/auth/resident/request-otp`. `OTP_DEV_MODE=true` үед SMS явахгүй, код серверийн консолд болон хариуны `devCode` талбарт ирнэ. **Бодит орчинд `OTP_DEV_MODE=false` болгоно.**
 

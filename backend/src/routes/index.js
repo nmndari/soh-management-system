@@ -27,6 +27,8 @@ const params = validate(idParam, 'params')
 
 /* ---------- Нэвтрэлт (нээлттэй) ---------- */
 router.post('/auth/admin/login', body(s.login), h(auth.login))
+router.post('/auth/resident/login', body(s.residentLogin), h(auth.residentLogin))
+router.post('/auth/resident/login-phone', body(s.residentPhoneLogin), h(auth.residentPhoneLogin))
 router.post('/auth/refresh', body(s.refreshToken), h(auth.refresh))
 router.post('/auth/logout', body(s.logout), h(auth.logout))
 router.post('/auth/resident/request-otp', body(s.otpRequest), h(auth.requestOtp))

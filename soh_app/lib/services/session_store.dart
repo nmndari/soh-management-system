@@ -12,6 +12,7 @@ class SessionStore extends ChangeNotifier {
   static const _accessKey = 'soh_resident_access_token';
   static const _refreshKey = 'soh_resident_refresh_token';
   static const _residentKey = 'soh_resident_profile';
+  static const _mockSessionKey = 'soh_resident_mock_session';
 
   final FlutterSecureStorage _storage;
 
@@ -19,11 +20,13 @@ class SessionStore extends ChangeNotifier {
   String? _refreshToken;
   ResidentProfile? _resident;
   bool _remembered = false;
+  bool _isMock = false;
   bool _isRestoring = true;
 
   String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
   ResidentProfile? get resident => _resident;
+  bool get isMock => _isMock;
   bool get isAuthenticated => _accessToken != null && _accessToken!.isNotEmpty;
   bool get isRestoring => _isRestoring;
   bool get isRemembered => _remembered;
@@ -33,13 +36,16 @@ class SessionStore extends ChangeNotifier {
       final access = await _storage.read(key: _accessKey);
       final refresh = await _storage.read(key: _refreshKey);
       final profile = await _storage.read(key: _residentKey);
+      final mockSession = await _storage.read(key: _mockSessionKey);
       if (access != null &&
           access.isNotEmpty &&
           refresh != null &&
-          refresh.isNotEmpty) {
+          refresh.isNotEmpty &&
+          (mockSession != 'true' || kDebugMode)) {
         _accessToken = access;
         _refreshToken = refresh;
         _remembered = true;
+        _isMock = mockSession == 'true';
         if (profile != null) {
           final decoded = jsonDecode(profile);
           if (decoded is Map<String, dynamic>)
@@ -53,6 +59,7 @@ class SessionStore extends ChangeNotifier {
       _refreshToken = null;
       _resident = null;
       _remembered = false;
+      _isMock = false;
       try {
         await _deleteStoredSession();
       } catch (_) {}
@@ -67,6 +74,7 @@ class SessionStore extends ChangeNotifier {
     required String refreshToken,
     required ResidentProfile resident,
     required bool rememberMe,
+    bool isMock = false,
   }) async {
     try {
       if (rememberMe) {
@@ -76,6 +84,11 @@ class SessionStore extends ChangeNotifier {
           key: _residentKey,
           value: jsonEncode(resident.toJson()),
         );
+        if (isMock) {
+          await _storage.write(key: _mockSessionKey, value: 'true');
+        } else {
+          await _storage.delete(key: _mockSessionKey);
+        }
       } else {
         await _deleteStoredSession();
       }
@@ -90,6 +103,7 @@ class SessionStore extends ChangeNotifier {
     _refreshToken = refreshToken;
     _resident = resident;
     _remembered = rememberMe;
+    _isMock = isMock;
     notifyListeners();
   }
 
@@ -110,6 +124,7 @@ class SessionStore extends ChangeNotifier {
     _refreshToken = null;
     _resident = null;
     _remembered = false;
+    _isMock = false;
     try {
       await _deleteStoredSession();
     } catch (_) {
@@ -123,5 +138,6 @@ class SessionStore extends ChangeNotifier {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
     await _storage.delete(key: _residentKey);
+    await _storage.delete(key: _mockSessionKey);
   }
 }

@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../validators/email_validator.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({required this.auth, super.key});
@@ -18,20 +20,28 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _phoneController = TextEditingController();
   final _codeController = TextEditingController();
 
   Timer? _timer;
+  bool _emailLogin = false;
+  bool _phoneOtpLogin = false;
+  bool _passwordVisible = false;
   bool _codeRequested = false;
   bool _busy = false;
   int _secondsRemaining = 0;
   int _resendIn = 0;
   String? _developmentCode;
   String? _error;
+  bool _serverUnavailable = false;
 
   @override
   void dispose() {
     _timer?.cancel();
+    _emailController.dispose();
+    _passwordController.dispose();
     _phoneController.dispose();
     _codeController.dispose();
     super.dispose();
@@ -51,6 +61,113 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
+  String? _validateEmail(String? value) => validateEmail(value ?? '');
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Нууц үгээ оруулна уу.';
+    if (value.length > 72) return 'Нууц үг 72 тэмдэгтээс уртгүй байна.';
+    return null;
+  }
+
+  void _setEmailLogin(bool enabled) {
+    _timer?.cancel();
+    setState(() {
+      _emailLogin = enabled;
+      _phoneOtpLogin = false;
+      _codeRequested = false;
+      _error = null;
+      _serverUnavailable = false;
+      _developmentCode = null;
+      _secondsRemaining = 0;
+      _resendIn = 0;
+      _codeController.clear();
+    });
+  }
+
+  void _setPhoneOtpLogin(bool enabled) {
+    _timer?.cancel();
+    setState(() {
+      _emailLogin = false;
+      _phoneOtpLogin = enabled;
+      _codeRequested = false;
+      _error = null;
+      _serverUnavailable = false;
+      _developmentCode = null;
+      _secondsRemaining = 0;
+      _resendIn = 0;
+      _codeController.clear();
+    });
+  }
+
+  Future<void> _loginWithEmail() async {
+    FocusScope.of(context).unfocus();
+    if (_busy || !_formKey.currentState!.validate()) return;
+    final email = _emailController.text.trim();
+    await _loginWithPassword(
+      identifier: email,
+      password: _passwordController.text,
+      submit:
+          () => widget.auth.loginResident(
+            email: email,
+            password: _passwordController.text,
+          ),
+    );
+  }
+
+  Future<void> _loginWithPhone() async {
+    FocusScope.of(context).unfocus();
+    if (_busy || !_formKey.currentState!.validate()) return;
+    final phone = _phoneController.text.trim();
+    await _loginWithPassword(
+      identifier: phone,
+      password: _passwordController.text,
+      submit:
+          () => widget.auth.loginResidentByPhone(
+            phone: phone,
+            password: _passwordController.text,
+          ),
+    );
+  }
+
+  Future<void> _loginWithPassword({
+    required String identifier,
+    required String password,
+    required Future<void> Function() submit,
+  }) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _serverUnavailable = false;
+    });
+
+    try {
+      await submit();
+    } on ApiException catch (error) {
+      if (error.code == 'NETWORK' &&
+          kDebugMode &&
+          AuthService.isDemoCredentials(identifier, password)) {
+        try {
+          await widget.auth.enterMockResident();
+          return;
+        } catch (_) {
+          // Show the connection message if secure session storage also fails.
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _error = error.message;
+          _serverUnavailable = error.code == 'NETWORK';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Нэвтрэх үед алдаа гарлаа. Дахин оролдоно уу.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _requestCode() async {
     FocusScope.of(context).unfocus();
     if (_busy || (!_codeRequested && !_formKey.currentState!.validate()))
@@ -58,6 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _serverUnavailable = false;
     });
 
     try {
@@ -66,13 +184,19 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _codeRequested = true;
         _developmentCode = challenge.developmentCode;
+        _serverUnavailable = false;
         _secondsRemaining = challenge.expiresIn;
         _resendIn = challenge.expiresIn < 61 ? challenge.expiresIn : 61;
         _codeController.clear();
       });
       _startCountdown();
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = error.message;
+          _serverUnavailable = error.code == 'NETWORK';
+        });
+      }
     } catch (_) {
       if (mounted)
         setState(() => _error = 'Код авахад алдаа гарлаа. Дахин оролдоно уу.');
@@ -87,6 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _serverUnavailable = false;
     });
 
     try {
@@ -95,10 +220,32 @@ class _LoginScreenState extends State<LoginScreen> {
         code: _codeController.text,
       );
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = error.message;
+          _serverUnavailable = error.code == 'NETWORK';
+        });
+      }
     } catch (_) {
       if (mounted)
         setState(() => _error = 'Нэвтрэх үед алдаа гарлаа. Дахин оролдоно уу.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _enterMockResident() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.auth.enterMockResident();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Демо хэрэглэгчээр нэвтэрч чадсангүй.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -121,6 +268,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _codeRequested = false;
       _error = null;
+      _serverUnavailable = false;
       _developmentCode = null;
       _secondsRemaining = 0;
       _resendIn = 0;
@@ -133,6 +281,35 @@ class _LoginScreenState extends State<LoginScreen> {
     final remainder = (seconds % 60).toString().padLeft(2, '0');
     return '$minutes:$remainder';
   }
+
+  Widget _passwordField({required ValueChanged<String> onSubmitted}) =>
+      TextFormField(
+        controller: _passwordController,
+        obscureText: !_passwordVisible,
+        textInputAction: TextInputAction.done,
+        autofillHints: const [AutofillHints.password],
+        maxLength: 72,
+        validator: _validatePassword,
+        onFieldSubmitted: onSubmitted,
+        decoration: InputDecoration(
+          hintText: 'Нууц үгээ оруулна уу',
+          prefixIcon: const Icon(Icons.lock_outline_rounded, size: 19),
+          counterText: '',
+          suffixIcon: IconButton(
+            onPressed:
+                () => setState(() {
+                  _passwordVisible = !_passwordVisible;
+                }),
+            tooltip: _passwordVisible ? 'Нууц үг нуух' : 'Нууц үг харах',
+            icon: Icon(
+              _passwordVisible
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              size: 19,
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 7),
                         const Text(
-                          'СӨХ-д бүртгэлтэй утасны дугаараараа нэвтэрч, зарлал болон төлбөрийн мэдээллээ аваарай.',
+                          'Утас эсвэл и-мэйлээр нэвтэрч, зарлал болон төлбөрийн мэдээллээ аваарай.',
                           style: TextStyle(
                             color: Color(0xFFBFCDDF),
                             fontSize: 13,
@@ -185,7 +362,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         _loginCard(),
                         const SizedBox(height: 19),
                         const Text(
-                          'Утасны дугаар тань бүртгэлгүй бол СӨХ-ийн удирдлагатай холбогдоно уу.',
+                          'Бүртгэлтэй утасны дугаар эсвэл и-мэйлээ ашиглана уу. Тусламж хэрэгтэй бол СӨХ-ийн удирдлагатай холбогдоно уу.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Color(0xFF9EADC1),
@@ -250,7 +427,9 @@ class _LoginScreenState extends State<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            _codeRequested
+            _emailLogin
+                ? 'И-мэйлээр нэвтрэх'
+                : _phoneOtpLogin && _codeRequested
                 ? 'Дугаар баталгаажуулах'
                 : 'Утасны дугаараар нэвтрэх',
             style: const TextStyle(
@@ -261,9 +440,13 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            _codeRequested
+            _emailLogin
+                ? 'Бүртгэлтэй и-мэйл хаяг, нууц үгээ оруулна уу.'
+                : _phoneOtpLogin && _codeRequested
                 ? 'Бид ${_phoneController.text} дугаарт нэг удаагийн код илгээлээ.'
-                : 'Таны бүртгэлтэй дугаар руу нэг удаагийн код илгээнэ.',
+                : _phoneOtpLogin
+                ? 'Таны бүртгэлтэй дугаар руу нэг удаагийн код илгээнэ.'
+                : 'Бүртгэлтэй утасны дугаар, нууц үгээ оруулна уу.',
             style: const TextStyle(
               color: AppColors.muted,
               fontSize: 12,
@@ -271,7 +454,77 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           const SizedBox(height: 21),
-          if (!_codeRequested) ...[
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F5FA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                _LoginMethodTab(
+                  label: 'Утасны дугаар',
+                  selected: !_emailLogin,
+                  onTap: () => _setEmailLogin(false),
+                ),
+                _LoginMethodTab(
+                  label: 'И-мэйл хаяг',
+                  selected: _emailLogin,
+                  onTap: () => _setEmailLogin(true),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          if (_emailLogin) ...[
+            const _FieldLabel('И-мэйл хаяг'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              validator: _validateEmail,
+              decoration: const InputDecoration(
+                hintText: 'name@example.com',
+                prefixIcon: Icon(Icons.email_outlined, size: 19),
+              ),
+            ),
+            const SizedBox(height: 15),
+            const _FieldLabel('Нууц үг'),
+            const SizedBox(height: 8),
+            _passwordField(onSubmitted: (_) => _loginWithEmail()),
+          ] else if (!_phoneOtpLogin) ...[
+            const _FieldLabel('Утасны дугаар'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              maxLength: 8,
+              validator: _validatePhone,
+              decoration: const InputDecoration(
+                hintText: '99112233',
+                prefixIcon: Icon(Icons.phone_iphone_rounded, size: 19),
+                prefixText: '+976  ',
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 15),
+            const _FieldLabel('Нууц үг'),
+            const SizedBox(height: 8),
+            _passwordField(onSubmitted: (_) => _loginWithPhone()),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _busy ? null : () => _setPhoneOtpLogin(true),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                child: const Text('Нэг удаагийн кодоор нэвтрэх'),
+              ),
+            ),
+          ] else if (!_codeRequested) ...[
             const _FieldLabel('Утасны дугаар'),
             const SizedBox(height: 8),
             TextFormField(
@@ -288,6 +541,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 prefixIcon: Icon(Icons.phone_iphone_rounded, size: 19),
                 prefixText: '+976  ',
                 counterText: '',
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _busy ? null : () => _setPhoneOtpLogin(false),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                child: const Text('Нууц үгээр нэвтрэх'),
               ),
             ),
           ] else ...[
@@ -363,7 +624,15 @@ class _LoginScreenState extends State<LoginScreen> {
             height: 49,
             child: FilledButton(
               onPressed:
-                  _busy ? null : (_codeRequested ? _verifyCode : _requestCode),
+                  _busy
+                      ? null
+                      : _emailLogin
+                      ? _loginWithEmail
+                      : !_phoneOtpLogin
+                      ? _loginWithPhone
+                      : _codeRequested
+                      ? _verifyCode
+                      : _requestCode,
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF233F65),
                 disabledBackgroundColor: const Color(0xFF8092AA),
@@ -385,7 +654,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _codeRequested ? 'Баталгаажуулах' : 'Код авах',
+                            _emailLogin
+                                ? 'Нэвтрэх'
+                                : !_phoneOtpLogin
+                                ? 'Нэвтрэх'
+                                : _codeRequested
+                                ? 'Баталгаажуулах'
+                                : 'Код авах',
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -397,6 +672,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
             ),
           ),
+          if (kDebugMode && _serverUnavailable) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _enterMockResident,
+              icon: const Icon(Icons.person_outline_rounded, size: 18),
+              label: const Text('Демо оршин суугчаар нэвтрэх'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.brandBlue,
+                minimumSize: const Size.fromHeight(46),
+                side: const BorderSide(color: Color(0xFFD7E1EF)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -415,6 +706,52 @@ class _FieldLabel extends StatelessWidget {
       color: Color(0xFF334155),
       fontSize: 12,
       fontWeight: FontWeight.w600,
+    ),
+  );
+}
+
+class _LoginMethodTab extends StatelessWidget {
+  const _LoginMethodTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 11),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow:
+              selected
+                  ? const [
+                    BoxShadow(
+                      color: Color(0x12101E32),
+                      blurRadius: 5,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                  : null,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: selected ? AppColors.brandBlue : AppColors.muted,
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
     ),
   );
 }

@@ -25,6 +25,19 @@ export const login = z.object({
     .regex(/[^A-Za-z0-9]/, 'Нууц үг тусгай тэмдэгт агуулсан байна'),
   rememberMe: z.boolean().optional().default(false),
 })
+export const residentLogin = z.object({
+  email: z
+    .string()
+    .trim()
+    .email('И-мэйл хаяг буруу байна')
+    .max(150)
+    .transform((value) => value.toLowerCase()),
+  password: z.string().min(1, 'Нууц үг оруулна уу').max(72),
+})
+export const residentPhoneLogin = z.object({
+  phone: z.string().trim().regex(/^\d{8}$/, '8 оронтой утасны дугаар оруулна уу'),
+  password: z.string().min(1, 'Нууц үг оруулна уу').max(72),
+})
 export const refreshToken = z.object({ refreshToken: z.string().min(10) })
 export const logout = z.object({ refreshToken: z.string().optional() })
 

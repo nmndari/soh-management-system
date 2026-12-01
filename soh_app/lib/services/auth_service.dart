@@ -12,6 +12,17 @@ class OtpChallenge {
 class AuthService {
   const AuthService(this._api, this._session);
 
+  static const mockResident = ResidentProfile(
+    id: 'demo-resident-1',
+    lastName: 'Бат',
+    firstName: 'Болд',
+    phone: '99112233',
+    entrance: 1,
+    apartment: '12',
+  );
+  static const demoEmail = 'bold@gmail.com';
+  static const demoPassword = 'Resident123!';
+
   final ApiClient _api;
   final SessionStore _session;
 
@@ -30,6 +41,63 @@ class AuthService {
       developmentCode: data['devCode']?.toString(),
     );
   }
+
+  Future<void> loginResident({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _api.post(
+      '/auth/resident/login',
+      body: {'email': email.trim(), 'password': password},
+    );
+    final data = response['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Нэвтрэх хүсэлтийн хариу буруу байна.');
+    }
+    final access = data['accessToken'] as String?;
+    final refresh = data['refreshToken'] as String?;
+    final profile = data['resident'];
+    if (access == null || refresh == null || profile is! Map<String, dynamic>) {
+      throw const ApiException('Нэвтрэх хүсэлтийн хариу дутуу байна.');
+    }
+    await _session.saveLogin(
+      accessToken: access,
+      refreshToken: refresh,
+      resident: ResidentProfile.fromJson(profile),
+      rememberMe: true,
+    );
+  }
+
+  Future<void> loginResidentByPhone({
+    required String phone,
+    required String password,
+  }) async {
+    final response = await _api.post(
+      '/auth/resident/login-phone',
+      body: {'phone': phone.trim(), 'password': password},
+    );
+    final data = response['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Нэвтрэх хүсэлтийн хариу буруу байна.');
+    }
+    final access = data['accessToken'] as String?;
+    final refresh = data['refreshToken'] as String?;
+    final profile = data['resident'];
+    if (access == null || refresh == null || profile is! Map<String, dynamic>) {
+      throw const ApiException('Нэвтрэх хүсэлтийн хариу дутуу байна.');
+    }
+    await _session.saveLogin(
+      accessToken: access,
+      refreshToken: refresh,
+      resident: ResidentProfile.fromJson(profile),
+      rememberMe: true,
+    );
+  }
+
+  static bool isDemoCredentials(String identifier, String password) =>
+      (identifier.trim().toLowerCase() == demoEmail ||
+          identifier.trim() == mockResident.phone) &&
+      password == demoPassword;
 
   Future<void> verifyOtp({required String phone, required String code}) async {
     final response = await _api.post(
@@ -54,8 +122,17 @@ class AuthService {
     );
   }
 
+  Future<void> enterMockResident() => _session.saveLogin(
+    accessToken: 'demo-resident-access-token',
+    refreshToken: 'demo-resident-refresh-token',
+    resident: mockResident,
+    rememberMe: true,
+    isMock: true,
+  );
+
   Future<void> signOut() async {
     try {
+      if (_session.isMock) return;
       final refreshToken = _session.refreshToken;
       await _api.post(
         '/auth/logout',
