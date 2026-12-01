@@ -1,0 +1,2 @@
+$ cd backend && npx eslint .
+(гаралт хоосон, exit code 0 — асуудал олдсонгүй)

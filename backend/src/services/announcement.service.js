@@ -41,12 +41,12 @@ export async function create(sohId, adminId, { action, ...data }) {
   await assertCategory(sohId, data.categoryId, 'announcement')
   const status = action === 'publish' ? 'published' : 'draft'
 
-  const id = await withTransaction(async (conn) => {
+  const newId = await withTransaction(async (conn) => {
     const { id } = await repo.create(sohId, { ...data, status, createdBy: adminId }, conn)
     await notifyIfNeeded(sohId, { ...data, id, status }, conn)
     return id
   })
-  return getById(sohId, id)
+  return getById(sohId, newId)
 }
 
 export async function update(sohId, id, { action, ...data }) {

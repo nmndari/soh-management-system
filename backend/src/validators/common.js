@@ -24,10 +24,12 @@ export const optionalText = (max) =>
     .transform((v) => (v ? v : null))
 
 export const requiredText = (max, message = 'Заавал бөглөнө') =>
-  z.string({ required_error: message }).trim().min(1, message).max(max)
+  // zod 4: required_error → error
+  z.string({ error: message }).trim().min(1, message).max(max)
 
 export const money = z.coerce
-  .number({ invalid_type_error: 'Тоо оруулна уу' })
+  // zod 4: invalid_type_error → error
+  .number({ error: 'Тоо оруулна уу' })
   .int('Бүхэл тоо байна')
   .positive('0-ээс их байна')
 

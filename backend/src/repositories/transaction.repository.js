@@ -12,14 +12,15 @@ const tableOf = (kind) => {
   return table
 }
 
-const columns = (t) => `
+// "t" нь FROM-д өгсөн хүснэгтийн alias
+const COLUMNS = `
   t.id, t.title, t.category_id AS categoryId, c.name AS category, t.description, t.amount,
   CONVERT(char(10), t.[date], 23) AS [date]`
 
 export const list = (kind, sohId, f, conn = db) => {
   const t = tableOf(kind)
   return conn.query(
-    `SELECT COUNT(*) OVER() AS total, ${columns(t)}
+    `SELECT COUNT(*) OVER() AS total, ${COLUMNS}
      FROM ${t} t JOIN categories c ON c.id = t.category_id
      WHERE t.soh_id = @sohId
        AND (@like IS NULL OR t.title LIKE @like OR t.description LIKE @like)
@@ -43,7 +44,7 @@ export const list = (kind, sohId, f, conn = db) => {
 export const findById = (kind, sohId, id, conn = db) => {
   const t = tableOf(kind)
   return conn.queryOne(
-    `SELECT ${columns(t)} FROM ${t} t JOIN categories c ON c.id = t.category_id
+    `SELECT ${COLUMNS} FROM ${t} t JOIN categories c ON c.id = t.category_id
      WHERE t.soh_id = @sohId AND t.id = @id`,
     { sohId, id },
   )

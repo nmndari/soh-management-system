@@ -82,7 +82,8 @@ function Dashboard() {
     return { ...item, date: day, month: MONTHS[Number(month) - 1] }
   })
 
-  const today = new Date()
+  // Render бүрт шинэ Date үүсгэхгүйн тулд анх нэг удаа авна
+  const [today] = useState(() => new Date())
   const admin = currentAdmin()
 
   return (

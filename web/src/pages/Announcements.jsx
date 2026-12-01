@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Plus,
   Search,
@@ -48,7 +48,8 @@ function Announcements() {
   const [announcements, setAnnouncements] = useState([])
   const [stats, setStats] = useState({ total: 0, published: 0, draft: 0, notified: 0 })
   const [categories, setCategories] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [reloadToken, setReloadToken] = useState(0)
+  const [loadedKey, setLoadedKey] = useState(null)
 
   // Search and filters
   const [search, setSearch] = useState('')
@@ -71,36 +72,45 @@ function Announcements() {
       .catch((err) => alert(errorText(err)))
   }, [])
 
-  // Жагсаалт ба статистикийг серверээс авна (шүүлтүүрийг сервер хийнэ)
-  const loadAnnouncements = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [list, summary] = await Promise.all([
-        listAnnouncements({
-          search: debouncedSearch,
-          category: categoryFilter,
-          status: statusFilter,
-        }),
-        getAnnouncementStats(),
-      ])
-      setAnnouncements(list.items)
-      setStats(summary)
-    } catch (err) {
-      alert(errorText(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch, categoryFilter, statusFilter])
+  // Шүүлтүүр эсвэл reloadToken өөрчлөгдөхөд дахин ачаална
+  const requestKey = `${debouncedSearch}|${categoryFilter}|${statusFilter}|${reloadToken}`
+  const loading = loadedKey !== requestKey
 
+  // Жагсаалт ба статистикийг серверээс авна (шүүлтүүрийг сервер хийнэ)
   useEffect(() => {
-    loadAnnouncements()
-  }, [loadAnnouncements])
+    let cancelled = false
+
+    Promise.all([
+      listAnnouncements({
+        search: debouncedSearch,
+        category: categoryFilter,
+        status: statusFilter,
+      }),
+      getAnnouncementStats(),
+    ])
+      .then(([list, summary]) => {
+        if (cancelled) return
+        setAnnouncements(list.items)
+        setStats(summary)
+      })
+      .catch((err) => {
+        if (!cancelled) alert(errorText(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey)
+      })
+
+    // Шүүлтүүр солигдвол хуучин хүсэлтийн хариуг хаяна
+    return () => {
+      cancelled = true
+    }
+  }, [debouncedSearch, categoryFilter, statusFilter, requestKey])
 
   // Үйлдэл хийгээд жагсаалтыг дахин ачаална
   const run = async (action) => {
     try {
       await action()
-      await loadAnnouncements()
+      setReloadToken((token) => token + 1)
       return true
     } catch (err) {
       alert(errorText(err))

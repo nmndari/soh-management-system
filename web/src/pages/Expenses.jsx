@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Pencil,
   Plus,
@@ -10,7 +10,6 @@ import {
   Trash2,
   X,
   ChevronDown,
-  ArrowDownRight,
 } from 'lucide-react'
 import './Expenses.css'
 import { errorText } from '../services/api'
@@ -44,7 +43,8 @@ function Expenses() {
   const [expenses, setExpenses] = useState([])
   const [stats, setStats] = useState({ total: 0, thisMonth: 0, count: 0 })
   const [categories, setCategories] = useState(['Бүх ангилал'])
-  const [loading, setLoading] = useState(true)
+  const [reloadToken, setReloadToken] = useState(0)
+  const [loadedKey, setLoadedKey] = useState(null)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('Бүх ангилал')
@@ -62,25 +62,35 @@ function Expenses() {
       .catch((err) => alert(errorText(err)))
   }, [])
 
-  const loadExpenses = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [list, summary] = await Promise.all([
-        listExpenses({ search: debouncedSearch, category: selectedCategory }),
-        getExpenseStats(),
-      ])
-      setExpenses(list.items)
-      setStats(summary)
-    } catch (err) {
-      alert(errorText(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch, selectedCategory])
+  // Шүүлтүүр эсвэл reloadToken өөрчлөгдөхөд дахин ачаална
+  const requestKey = `${debouncedSearch}|${selectedCategory}|${reloadToken}`
+  const loading = loadedKey !== requestKey
+  const reload = () => setReloadToken((token) => token + 1)
 
   useEffect(() => {
-    loadExpenses()
-  }, [loadExpenses])
+    let cancelled = false
+
+    Promise.all([
+      listExpenses({ search: debouncedSearch, category: selectedCategory }),
+      getExpenseStats(),
+    ])
+      .then(([list, summary]) => {
+        if (cancelled) return
+        setExpenses(list.items)
+        setStats(summary)
+      })
+      .catch((err) => {
+        if (!cancelled) alert(errorText(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey)
+      })
+
+    // Шүүлтүүр солигдвол хуучин хүсэлтийн хариуг хаяна
+    return () => {
+      cancelled = true
+    }
+  }, [debouncedSearch, selectedCategory, requestKey])
 
   const totalExpenses = stats.total
   const monthlyExpenses = stats.thisMonth
@@ -121,7 +131,7 @@ function Expenses() {
       setShowModal(false)
       setEditingExpense(null)
       setForm(emptyForm())
-      await loadExpenses()
+      reload()
     } catch (err) {
       alert(errorText(err))
     } finally {
@@ -134,7 +144,7 @@ function Expenses() {
 
     try {
       await deleteExpense(id)
-      await loadExpenses()
+      reload()
     } catch (err) {
       alert(errorText(err))
     }

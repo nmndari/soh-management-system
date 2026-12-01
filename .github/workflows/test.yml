@@ -1,4 +1,4 @@
-name: Unit Tests
+name: CI (lint, unit test, audit)
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
     branches: [main]
 
 jobs:
+  # Веб: ESLint + oxlint + Jest + npm audit
+  # Job-ийн нэр "test" хэвээр (branch protection энэ нэрээр шалгадаг байж болзошгүй)
   test:
     runs-on: ubuntu-latest
 
@@ -21,12 +23,54 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint (ESLint)
+        run: npx eslint .
+
+      - name: Lint (oxlint)
+        run: npx oxlint src
+
       - name: Run unit tests
         run: npm test
+
+      # High/Critical эмзэг байдал илэрвэл pipeline унана
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+
+  # Сервер: ESLint + node:test + npm audit
+  backend:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # msnodesqlv8 нь Windows ODBC-ийн native модуль тул Linux дээр build хийхгүй
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Lint (ESLint)
+        run: npx eslint .
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Dependency audit
+        run: npm audit --audit-level=high
