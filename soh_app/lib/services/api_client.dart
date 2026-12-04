@@ -54,6 +54,15 @@ class ApiClient {
     return response == null ? <String, dynamic>{} : _asMap(response);
   }
 
+  Future<Map<String, dynamic>> put(String path, {Object? body}) async {
+    final response = await _request(
+      'PUT',
+      path,
+      body: body ?? const <String, Object?>{},
+    );
+    return _asMap(response);
+  }
+
   Future<dynamic> _request(
     String method,
     String path, {

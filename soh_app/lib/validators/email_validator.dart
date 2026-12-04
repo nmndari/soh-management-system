@@ -20,3 +20,8 @@ String? validateEmail(String email) {
   }
   return null;
 }
+
+String? validateOptionalEmail(String email) {
+  if (email.trim().isEmpty) return null;
+  return validateEmail(email);
+}

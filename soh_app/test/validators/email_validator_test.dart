@@ -70,4 +70,23 @@ void main() {
       expect(validateEmail(email), 'И-мэйл хаяг 150 тэмдэгтээс уртгүй байна.');
     });
   });
+
+  group('validateOptionalEmail', () {
+    test('accepts an empty optional email', () {
+      expect(validateOptionalEmail(''), isNull);
+      expect(validateOptionalEmail('  '), isNull);
+    });
+
+    test('uses the same format and 150-character rules when provided', () {
+      expect(validateOptionalEmail('resident@example.com'), isNull);
+      expect(validateOptionalEmail('not-an-email'), 'И-мэйл хаяг буруу байна.');
+
+      final tooLong = '${'a' * 64}@${'b' * 63}.${'c' * 23}';
+      expect(tooLong.length, greaterThan(150));
+      expect(
+        validateOptionalEmail(tooLong),
+        'И-мэйл хаяг 150 тэмдэгтээс уртгүй байна.',
+      );
+    });
+  });
 }

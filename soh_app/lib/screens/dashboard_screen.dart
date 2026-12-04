@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../models/resident_home.dart';
-import '../models/resident_profile.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/resident_profile_service.dart';
 import '../services/session_store.dart';
+import 'resident_profile_screen.dart';
 import '../theme/app_theme.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -143,7 +144,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
           PopupMenuButton<String>(
             tooltip: 'Миний бүртгэл',
             onSelected: (value) {
-              if (value == 'logout') _signOut();
+              if (value == 'logout') {
+                _signOut();
+              } else if (value == 'profile') {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder:
+                        (_) => ResidentProfileScreen(
+                          profileService: ResidentProfileService(widget.api),
+                          authMethod: widget.session.authMethod,
+                          unavailableMessage:
+                              widget.session.isMock
+                                  ? 'Бодит бүртгэлээр нэвтрэхэд профайлын мэдээлэл харагдана.'
+                                  : null,
+                        ),
+                  ),
+                );
+              }
             },
             itemBuilder:
                 (context) => [
@@ -180,6 +197,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   const PopupMenuDivider(),
+                  const PopupMenuItem<String>(
+                    value: 'profile',
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_outline_rounded, size: 18),
+                        SizedBox(width: 10),
+                        Text('Миний профайл'),
+                      ],
+                    ),
+                  ),
                   const PopupMenuItem<String>(
                     value: 'logout',
                     child: Row(

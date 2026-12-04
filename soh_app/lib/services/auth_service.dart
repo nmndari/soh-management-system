@@ -65,6 +65,7 @@ class AuthService {
       refreshToken: refresh,
       resident: ResidentProfile.fromJson(profile),
       rememberMe: true,
+      authMethod: 'И-мэйл + нууц үг',
     );
   }
 
@@ -91,6 +92,7 @@ class AuthService {
       refreshToken: refresh,
       resident: ResidentProfile.fromJson(profile),
       rememberMe: true,
+      authMethod: 'Утас + нууц үг',
     );
   }
 
@@ -119,6 +121,7 @@ class AuthService {
       refreshToken: refresh,
       resident: ResidentProfile.fromJson(profile),
       rememberMe: true,
+      authMethod: 'Утас + нэг удаагийн код',
     );
   }
 
