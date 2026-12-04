@@ -63,6 +63,11 @@ class ApiClient {
     return _asMap(response);
   }
 
+  Future<Map<String, dynamic>> patch(String path, {Object? body}) async {
+    final response = await _request('PATCH', path, body: body);
+    return response == null ? <String, dynamic>{} : _asMap(response);
+  }
+
   Future<dynamic> _request(
     String method,
     String path, {

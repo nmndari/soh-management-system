@@ -76,16 +76,27 @@ export async function withTransaction(fn) {
   await tx.begin()
 
   const run = async (text, params) => bind(new sql.Request(tx), params).query(text)
+  const afterCommitCallbacks = []
   const db = {
     query: async (text, params) => (await run(text, params)).recordset ?? [],
     queryOne: async (text, params) => ((await run(text, params)).recordset ?? [])[0] ?? null,
     execute: async (text, params) =>
       (await run(text, params)).rowsAffected.reduce((a, b) => a + b, 0),
+    /**
+     * Транзакц амжилттай commit хийгдсэний дараа ажиллана (жишээ нь push илгээх).
+     * Rollback болбол ажиллахгүй. Алдаа нь үндсэн үйлдэлд нөлөөлөхгүй.
+     */
+    afterCommit: (callback) => afterCommitCallbacks.push(callback),
   }
 
   try {
     const result = await fn(db)
     await tx.commit()
+    for (const callback of afterCommitCallbacks) {
+      Promise.resolve()
+        .then(callback)
+        .catch((err) => console.error('[afterCommit] алдаа:', err.message))
+    }
     return result
   } catch (err) {
     try { await tx.rollback() } catch { /* аль хэдийн rollback болсон */ }

@@ -1,0 +1,30 @@
+# HELP http_requests_total Нийт HTTP хүсэлтийн тоо
+# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/health",status="200",app="soh-backend"} 12658
+http_requests_total{method="GET",route="/api/v1/app/config",status="200",app="soh-backend"} 21314
+http_requests_total{method="GET",route="unmatched",status="401",app="soh-backend"} 12737
+# HELP http_request_duration_seconds HTTP хүсэлтэд хариу өгсөн хугацаа (секунд)
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{le="0.005",app="soh-backend",method="GET",route="/health",status="200"} 8043
+http_request_duration_seconds_bucket{le="0.01",app="soh-backend",method="GET",route="/health",status="200"} 11822
+http_request_duration_seconds_bucket{le="0.025",app="soh-backend",method="GET",route="/health",status="200"} 12617
+http_request_duration_seconds_bucket{le="0.05",app="soh-backend",method="GET",route="/health",status="200"} 12651
+http_request_duration_seconds_bucket{le="0.1",app="soh-backend",method="GET",route="/health",status="200"} 12652
+http_request_duration_seconds_bucket{le="0.25",app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_bucket{le="0.5",app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_bucket{le="1",app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_bucket{le="2.5",app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_bucket{le="5",app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_bucket{le="+Inf",app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_sum{app="soh-backend",method="GET",route="/health",status="200"} 61.247302199999986
+http_request_duration_seconds_count{app="soh-backend",method="GET",route="/health",status="200"} 12658
+http_request_duration_seconds_bucket{le="0.005",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 5281
+http_request_duration_seconds_bucket{le="0.01",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 12534
+http_request_duration_seconds_bucket{le="0.025",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 20706
+http_request_duration_seconds_bucket{le="0.05",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21275
+http_request_duration_seconds_bucket{le="0.1",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21309
+http_request_duration_seconds_bucket{le="0.25",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21314
+http_request_duration_seconds_bucket{le="0.5",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21314
+http_request_duration_seconds_bucket{le="1",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21314
+http_request_duration_seconds_bucket{le="2.5",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21314
+http_request_duration_seconds_bucket{le="5",app="soh-backend",method="GET",route="/api/v1/app/config",status="200"} 21314

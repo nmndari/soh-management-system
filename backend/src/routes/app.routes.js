@@ -50,6 +50,8 @@ router.get('/reports/summary', query(s.periodQuery), h(app.reportSummary))
 
 router.get('/notifications', query(s.notificationQuery), h(app.notifications))
 router.patch('/notifications/:id/read', params, h(app.readNotification))
+router.get('/notification-settings', h(app.notificationSettings))
+router.put('/notification-settings', body(s.notificationSettings), h(app.saveNotificationSettings))
 
 router.post('/devices', body(s.device), h(app.registerDevice))
 router.delete('/devices/:token', h(app.removeDevice))

@@ -13,16 +13,22 @@ import {
 } from './common.js'
 
 /* ---------- Нэвтрэлт ---------- */
+
+// Админы нууц үгийн бодлого. Нэвтрэх, нууц үг солих, reset скрипт бүгд энэ нэг дүрмийг ашиглана —
+// өөр өөр байвал шаардлага хангаагүй нууц үг тохируулаад нэвтэрч чадахгүй болно.
+// (bcrypt 72 байтаас хойшхийг тасалдаг тул дээд хязгаар 72)
+export const strongPassword = z
+  .string()
+  .min(8, 'Нууц үг 8-аас доошгүй тэмдэгттэй байна')
+  .max(72, 'Нууц үг 72 тэмдэгтээс уртгүй байна')
+  .regex(/[a-z]/, 'Нууц үг жижиг латин үсэг агуулсан байна')
+  .regex(/[A-Z]/, 'Нууц үг том латин үсэг агуулсан байна')
+  .regex(/\d/, 'Нууц үг тоо агуулсан байна')
+  .regex(/[^A-Za-z0-9]/, 'Нууц үг тусгай тэмдэгт агуулсан байна')
+
 export const login = z.object({
   email: z.string().trim().email('И-мэйл хаяг буруу байна'),
-  password: z
-    .string()
-    .min(8, 'Нууц үг 8-аас доошгүй тэмдэгттэй байна')
-    .max(72, 'Нууц үг 72 тэмдэгтээс уртгүй байна')
-    .regex(/[a-z]/, 'Нууц үг жижиг латин үсэг агуулсан байна')
-    .regex(/[A-Z]/, 'Нууц үг том латин үсэг агуулсан байна')
-    .regex(/\d/, 'Нууц үг тоо агуулсан байна')
-    .regex(/[^A-Za-z0-9]/, 'Нууц үг тусгай тэмдэгт агуулсан байна'),
+  password: strongPassword,
   rememberMe: z.boolean().optional().default(false),
 })
 export const residentLogin = z.object({
@@ -39,6 +45,12 @@ export const residentPhoneLogin = z.object({
   password: z.string().min(1, 'Нууц үг оруулна уу').max(72),
 })
 export const refreshToken = z.object({ refreshToken: z.string().min(10) })
+export const changePassword = z.object({
+  currentPassword: z.string().min(1, 'Одоогийн нууц үгээ оруулна уу'),
+  newPassword: strongPassword,
+  // Одоогийн төхөөрөмжийн нэвтрэлтийг хадгалахад хэрэглэнэ
+  refreshToken: z.string().optional(),
+})
 export const logout = z.object({ refreshToken: z.string().optional() })
 
 /* ---------- Тохиргоо ---------- */
@@ -183,18 +195,44 @@ const dateTime = z.iso
 export const pollQuery = listQuery.extend({
   status: z.enum(['draft', 'active', 'closed']).optional(),
 })
+// Асуулт: single (нэг сонголт), multiple (олон сонголт), short / long (текст)
+const pollQuestion = z
+  .object({
+    title: requiredText(500, 'Асуултын текстийг оруулна уу'),
+    type: z.enum(['single', 'multiple', 'short', 'long']),
+    required: z.boolean().default(true),
+    options: z
+      .array(z.string().trim().max(300))
+      .default([])
+      .transform((items) => items.filter(Boolean)),
+  })
+  .superRefine((q, ctx) => {
+    const isChoice = q.type === 'single' || q.type === 'multiple'
+    if (isChoice && q.options.length < 2) {
+      ctx.addIssue({ code: 'custom', path: ['options'], message: 'Дор хаяж 2 сонголт оруулна уу' })
+    }
+    if (isChoice && q.options.length > 10) {
+      ctx.addIssue({ code: 'custom', path: ['options'], message: '10-аас ихгүй сонголт' })
+    }
+    if (new Set(q.options).size !== q.options.length) {
+      ctx.addIssue({ code: 'custom', path: ['options'], message: 'Сонголт давхардсан байна' })
+    }
+  })
+  // Текст асуултад сонголт хадгалахгүй
+  .transform((q) => (q.type === 'short' || q.type === 'long' ? { ...q, options: [] } : q))
+
 export const poll = z.object({
   title: requiredText(200),
   description: optionalText(2000),
   audience: audience.default('all'),
   startsAt: dateTime,
   endsAt: dateTime,
-  options: z
-    .array(z.string().trim().max(300))
-    .transform((items) => items.filter(Boolean))
-    .refine((items) => items.length >= 2, 'Дор хаяж 2 сонголт оруулна уу')
-    .refine((items) => items.length <= 10, '10-аас ихгүй сонголт')
-    .refine((items) => new Set(items).size === items.length, 'Сонголт давхардсан байна'),
+  allowAnonymous: z.boolean().default(false),
+  oneResponse: z.boolean().default(true),
+  questions: z
+    .array(pollQuestion)
+    .min(1, 'Дор хаяж 1 асуулт оруулна уу')
+    .max(20, '20-оос ихгүй асуулт'),
   notify: z.boolean().default(false),
   action: z.enum(['draft', 'publish']).optional(),
 })
@@ -238,7 +276,19 @@ export const appMeetingQuery = listQuery.extend({
     .transform((v) => v === 'true'),
 })
 export const appPollQuery = listQuery.extend({ status: z.enum(['active', 'closed']).optional() })
-export const vote = z.object({ optionId: id })
+// Асуулт бүрт: сонголттой бол optionIds, текст бол text
+export const vote = z.object({
+  answers: z
+    .array(
+      z.object({
+        questionId: id,
+        optionIds: z.array(id).max(10).optional(),
+        text: z.string().max(2000).optional(),
+      }),
+    )
+    .min(1, 'Дор хаяж нэг асуултад хариулна уу')
+    .max(20),
+})
 export const appComplaintQuery = listQuery.extend({
   type: complaintType.optional(),
   status: complaintStatus.optional(),
@@ -269,4 +319,19 @@ export const notificationQuery = z.object({
     .optional()
     .transform((v) => v === 'true'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+  // Апп: зөвхөн энэ id-аас шинэ мэдэгдэл
+  afterId: id.optional(),
+  // Апп: оршин суугчийн тохиргоогоор утсан дээр гаргахыг зөвшөөрсөн мэдэгдэл л
+  alertOnly: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+})
+
+export const notificationSettings = z.object({
+  pushEnabled: z.boolean(),
+  announcements: z.boolean(),
+  meetings: z.boolean(),
+  polls: z.boolean(),
+  complaints: z.boolean(),
 })

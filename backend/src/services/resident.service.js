@@ -82,6 +82,10 @@ export async function update(sohId, id, data) {
 }
 
 export async function softDelete(sohId, id) {
-  const changed = await repo.softDelete(sohId, id)
-  if (!changed) throw notFound('Оршин суугч олдсонгүй')
+  await withTransaction(async (conn) => {
+    const changed = await repo.softDelete(sohId, id, conn)
+    if (!changed) throw notFound('Оршин суугч олдсонгүй')
+    // Бүртгэлээс хассан оршин суугчийн утас руу мэдэгдэл явахгүй
+    await notificationService.removeAllDevices(id, conn)
+  })
 }

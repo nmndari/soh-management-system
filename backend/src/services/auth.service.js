@@ -86,6 +86,25 @@ export async function me(adminId) {
   return toAdminDto(admin)
 }
 
+/**
+ * Нууц үг солих. Одоогийн төхөөрөмжөөс бусад бүх нэвтрэлтийг хүчингүй болгоно
+ * (нууц үг алдагдсан байж болзошгүй үед бусад төхөөрөмжийг гаргана).
+ */
+export async function changePassword(adminId, currentPassword, newPassword, refreshToken) {
+  const admin = await adminRepo.findPasswordHash(adminId)
+  if (!admin) throw notFound('Хэрэглэгч олдсонгүй')
+
+  if (!(await bcrypt.compare(currentPassword, admin.passwordHash))) {
+    throw badRequest('Одоогийн нууц үг буруу байна', { currentPassword: 'Буруу нууц үг' })
+  }
+  if (currentPassword === newPassword) {
+    throw badRequest('Шинэ нууц үг өмнөхөөсөө өөр байна', { newPassword: 'Өмнөхтэй ижил' })
+  }
+
+  await adminRepo.updatePassword(adminId, await bcrypt.hash(newPassword, 10))
+  await tokenRepo.revokeAllForUser('admin', adminId, refreshToken ? hashToken(refreshToken) : null)
+}
+
 /* ---------- Оршин суугч (апп): утас + OTP ---------- */
 
 // Кодыг шууд хадгалахгүй, серверийн нууцаар HMAC хийнэ

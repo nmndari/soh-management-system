@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
@@ -10,15 +9,8 @@ import Reports from './pages/Reports'
 import Announcements from './pages/Announcements'
 import Meetings from './pages/Meetings'
 import Voting from './pages/Voting'
-
-function ComingSoon() {
-  return (
-    <div style={{ padding: 40 }}>
-      <h1>Тун удахгүй</h1>
-      <p>Энэ хэсгийн хөгжүүлэлт хийгдэж байна.</p>
-    </div>
-  )
-}
+import Complaints from './pages/Complaints'
+import Settings from './pages/Settings'
 
 function App() {
   return (
@@ -37,8 +29,8 @@ function App() {
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/meetings" element={<Meetings />} />
           <Route path="/voting" element={<Voting />} />
-          <Route path="/complaints" element={<ComingSoon />} />
-          <Route path="/settings" element={<ComingSoon />} />
+          <Route path="/complaints" element={<Complaints />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
 
         {/* Unknown URLs */}

@@ -41,6 +41,7 @@ router.use('/app', appRoutes)
 router.use(authenticate, requireRole('admin'))
 
 router.get('/auth/me', h(auth.me))
+router.put('/auth/change-password', body(s.changePassword), h(auth.changePassword))
 
 /* Тохиргоо */
 router.get('/settings', h(settings.get))
@@ -120,6 +121,7 @@ router.put('/polls/:id', params, body(s.poll), h(polls.update))
 router.delete('/polls/:id', params, h(polls.remove))
 router.patch('/polls/:id/publish', params, h(polls.publish))
 router.patch('/polls/:id/close', params, h(polls.close))
+router.patch('/polls/:id/unpublish', params, h(polls.unpublish))
 router.get('/polls/:id/results', params, h(polls.results))
 
 /* Санал гомдол, засварын хүсэлт */

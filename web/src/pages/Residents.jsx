@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Wallet,
   Plus,
@@ -44,7 +45,15 @@ function Residents() {
   const [reloadToken, setReloadToken] = useState(0)
   const [loadedKey, setLoadedKey] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [search, setSearch] = useState('')
+  // Header-ийн хайлтаас /residents?search=... гэж ирж болно
+  const [searchParams] = useSearchParams()
+  const urlSearch = searchParams.get('search') ?? ''
+  const [search, setSearch] = useState(urlSearch)
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch)
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch)
+    setSearch(urlSearch)
+  }
   const [entranceFilter, setEntranceFilter] = useState('Бүх орц')
   const [statusFilter, setStatusFilter] = useState('Бүх төлөв')
   const [showModal, setShowModal] = useState(false)

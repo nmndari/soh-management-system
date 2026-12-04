@@ -282,3 +282,14 @@
   opacity: 0.7;
   cursor: wait;
 }
+
+.login-info {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #d5e2f3;
+  border-radius: 8px;
+  background: #f2f7fd;
+  color: #3d5a82;
+  font-size: 12px;
+  line-height: 1.6;
+}
