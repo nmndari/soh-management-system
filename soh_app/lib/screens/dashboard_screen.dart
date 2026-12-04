@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import '../models/resident_home.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/complaint_service.dart';
+import '../services/notification_service.dart';
+import '../services/poll_service.dart';
+import 'complaints_screen.dart';
+import 'polls_screen.dart';
 import '../services/resident_profile_service.dart';
 import '../services/session_store.dart';
 import 'resident_profile_screen.dart';
@@ -13,12 +18,18 @@ class DashboardScreen extends StatefulWidget {
     required this.session,
     required this.api,
     required this.auth,
+    this.notifications,
+    this.onOpenNotifications,
     super.key,
   });
 
   final SessionStore session;
   final ApiClient api;
   final AuthService auth;
+
+  /// Уншаагүй мэдэгдлийн тоо (хонхны тэмдэг)
+  final NotificationService? notifications;
+  final VoidCallback? onOpenNotifications;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -33,6 +44,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadHome();
+  }
+
+  /// Санал асуулгын жагсаалт; буцаж ирэхэд хариулаагүй тоо шинэчлэгдэнэ
+  Future<void> _openPolls() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PollsScreen(service: PollService(widget.api)),
+      ),
+    );
+    if (mounted) _loadHome(showInitialLoader: false);
   }
 
   Future<void> _loadHome({bool showInitialLoader = true}) async {
@@ -62,10 +83,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         throw const ApiException('Нүүр хуудасны мэдээллийг уншиж чадсангүй.');
       }
       if (mounted) {
+        final home = ResidentHome.fromJson(data);
         setState(() {
-          _home = ResidentHome.fromJson(data);
+          _home = home;
           _error = null;
         });
+        widget.notifications?.setUnreadCount(home.unreadCount);
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -141,6 +164,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          if (!widget.session.isMock &&
+              widget.notifications != null &&
+              widget.onOpenNotifications != null)
+            AnimatedBuilder(
+              animation: widget.notifications!,
+              builder:
+                  (context, _) => _NotificationBell(
+                    count: widget.notifications!.unreadCount,
+                    onPressed: () {
+                      widget.onOpenNotifications!();
+                    },
+                  ),
+            ),
           PopupMenuButton<String>(
             tooltip: 'Миний бүртгэл',
             onSelected: (value) {
@@ -256,10 +292,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (_home != null) ...[
               _CurrentChargeCard(charge: _home!.currentCharge),
               const SizedBox(height: 14),
-              _QuickInfoRow(
-                pendingPolls: _home!.pendingPolls,
-                unreadCount: _home!.unreadCount,
-              ),
+              // Уншаагүй тоо: мэдэгдлийн service шинэ мэдэгдэл ирэх бүрт шинэчилнэ
+              widget.notifications == null
+                  ? _QuickInfoRow(
+                    pendingPolls: _home!.pendingPolls,
+                    unreadCount: _home!.unreadCount,
+                    onOpenPolls: widget.session.isMock ? null : _openPolls,
+                    onOpenNotifications: widget.onOpenNotifications,
+                  )
+                  : AnimatedBuilder(
+                    animation: widget.notifications!,
+                    builder:
+                        (context, _) => _QuickInfoRow(
+                          pendingPolls: _home!.pendingPolls,
+                          unreadCount: widget.notifications!.unreadCount,
+                          onOpenPolls:
+                              widget.session.isMock ? null : _openPolls,
+                          onOpenNotifications: widget.onOpenNotifications,
+                        ),
+                  ),
+              if (!widget.session.isMock) ...[
+                const SizedBox(height: 12),
+                _ComplaintsShortcut(
+                  onTap:
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder:
+                              (_) => ComplaintsScreen(
+                                service: ComplaintService(widget.api),
+                              ),
+                        ),
+                      ),
+                ),
+              ],
               const SizedBox(height: 21),
               _AnnouncementsCard(items: _home!.latestAnnouncements),
               const SizedBox(height: 15),
@@ -267,6 +332,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.count, required this.onPressed});
+
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: count > 0 ? 'Мэдэгдэл ($count уншаагүй)' : 'Мэдэгдэл',
+      onPressed: onPressed,
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text(count > 99 ? '99+' : '$count'),
+        backgroundColor: AppColors.red,
+        child: const Icon(Icons.notifications_none_rounded),
       ),
     );
   }
@@ -491,10 +577,17 @@ class _CurrentChargeCard extends StatelessWidget {
 }
 
 class _QuickInfoRow extends StatelessWidget {
-  const _QuickInfoRow({required this.pendingPolls, required this.unreadCount});
+  const _QuickInfoRow({
+    required this.pendingPolls,
+    required this.unreadCount,
+    this.onOpenPolls,
+    this.onOpenNotifications,
+  });
 
   final int pendingPolls;
   final int unreadCount;
+  final VoidCallback? onOpenPolls;
+  final VoidCallback? onOpenNotifications;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -506,6 +599,7 @@ class _QuickInfoRow extends StatelessWidget {
           color: AppColors.purple,
           value: '$pendingPolls',
           label: 'Хариулаагүй санал асуулга',
+          onTap: onOpenPolls,
         ),
       ),
       const SizedBox(width: 12),
@@ -516,6 +610,7 @@ class _QuickInfoRow extends StatelessWidget {
           color: AppColors.orange,
           value: '$unreadCount',
           label: 'Уншаагүй мэдэгдэл',
+          onTap: onOpenNotifications,
         ),
       ),
     ],
@@ -529,6 +624,7 @@ class _QuickInfoCard extends StatelessWidget {
     required this.color,
     required this.value,
     required this.label,
+    this.onTap,
   });
 
   final IconData icon;
@@ -536,9 +632,19 @@ class _QuickInfoCard extends StatelessWidget {
   final Color color;
   final String value;
   final String label;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => _BaseCard(
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(13),
+      onTap: onTap,
+      child: _card(),
+    ),
+  );
+
+  Widget _card() => _BaseCard(
     padding: const EdgeInsets.all(13),
     child: Row(
       children: [
@@ -840,6 +946,57 @@ class _SectionCard extends StatelessWidget {
         const SizedBox(height: 8),
         ...children,
       ],
+    ),
+  );
+}
+
+/// Санал гомдол, засварын хүсэлт илгээх хэсэг рүү орох карт
+class _ComplaintsShortcut extends StatelessWidget {
+  const _ComplaintsShortcut({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(13),
+      onTap: onTap,
+      child: const _BaseCard(
+        padding: EdgeInsets.all(13),
+        child: Row(
+          children: [
+            _IconTile(
+              icon: Icons.forum_outlined,
+              color: AppColors.green,
+              tint: Color(0xFFEAF5EE),
+              size: 34,
+            ),
+            SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Санал гомдол, засварын хүсэлт',
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    'СӨХ-д илгээх, хариуг харах',
+                    style: TextStyle(color: AppColors.muted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          ],
+        ),
+      ),
     ),
   );
 }

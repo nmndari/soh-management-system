@@ -2,37 +2,85 @@ import 'package:flutter/material.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/notifications_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
+import 'services/complaint_service.dart';
+import 'services/notification_api.dart';
+import 'services/notification_service.dart';
+import 'services/poll_service.dart';
 import 'services/session_store.dart';
 import 'theme/app_theme.dart';
 
-class SohManagerApp extends StatelessWidget {
+class SohManagerApp extends StatefulWidget {
   const SohManagerApp({
     required this.session,
     required this.api,
     required this.auth,
+    required this.notificationApi,
+    required this.notifications,
     super.key,
   });
 
   final SessionStore session;
   final ApiClient api;
   final AuthService auth;
+  final NotificationApi notificationApi;
+  final NotificationService notifications;
+
+  @override
+  State<SohManagerApp> createState() => _SohManagerAppState();
+}
+
+class _SohManagerAppState extends State<SohManagerApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Системийн мэдэгдэл дээр дарахад мэдэгдлийн жагсаалт нээгдэнэ
+    widget.notifications.onOpenNotifications = _openNotifications;
+  }
+
+  void _openNotifications() {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    navigator.popUntil((route) => route.isFirst);
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => NotificationsScreen(
+              api: widget.notificationApi,
+              notifications: widget.notifications,
+              complaints: ComplaintService(widget.api),
+              polls: PollService(widget.api),
+            ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final session = widget.session;
     return MaterialApp(
       title: 'СӨХ Manager',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      navigatorKey: _navigatorKey,
       home: AnimatedBuilder(
         animation: session,
         builder: (context, _) {
           if (session.isRestoring) return const _StartupScreen();
           if (session.isAuthenticated) {
-            return DashboardScreen(session: session, api: api, auth: auth);
+            return DashboardScreen(
+              session: session,
+              api: widget.api,
+              auth: widget.auth,
+              notifications: widget.notifications,
+              onOpenNotifications: _openNotifications,
+            );
           }
-          return LoginScreen(auth: auth);
+          return LoginScreen(auth: widget.auth);
         },
       ),
     );
