@@ -21,6 +21,8 @@ export const polls = {
   },
   publish: async (req, res) => res.json({ data: await pollService.publish(sohId(req), req.params.id) }),
   close: async (req, res) => res.json({ data: await pollService.close(sohId(req), req.params.id) }),
+  unpublish: async (req, res) =>
+    res.json({ data: await pollService.unpublish(sohId(req), req.params.id) }),
   results: async (req, res) =>
     res.json({ data: await pollService.getResults(sohId(req), req.params.id) }),
 }

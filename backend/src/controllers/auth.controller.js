@@ -32,6 +32,12 @@ export async function logout(req, res) {
   res.status(204).end()
 }
 
+export async function changePassword(req, res) {
+  const { currentPassword, newPassword, refreshToken } = req.body
+  await authService.changePassword(req.user.id, currentPassword, newPassword, refreshToken)
+  res.status(204).end()
+}
+
 export async function me(req, res) {
   res.json({ data: await authService.me(req.user.id) })
 }

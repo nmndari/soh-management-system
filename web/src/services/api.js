@@ -113,6 +113,16 @@ export async function request(path, { method = 'GET', query, body, retry = true 
   if (res.status === 204) return null
 
   const json = await res.json().catch(() => null)
+
+  // Vite proxy backend-д хүрч чадаагүй (сервер асаагүй): JSON алдаагүй 502/503/504
+  if (!json?.error && [502, 503, 504].includes(res.status)) {
+    throw new ApiError(
+      res.status,
+      'SERVER_UNAVAILABLE',
+      'Сервер ажиллахгүй байна. backend хавтаст "npm run dev" ажиллуулна уу.',
+    )
+  }
+
   if (!res.ok) {
     const err = json?.error
     throw new ApiError(res.status, err?.code, err?.message || 'Алдаа гарлаа', err?.fields)

@@ -33,7 +33,7 @@ describe('Нэвтрэлт', () => {
   })
 
   it('буруу и-мэйлд монгол мессеж өгнө', () => {
-    const r = s.login.safeParse({ email: 'admin', password: 'x' })
+    const r = s.login.safeParse({ email: 'admin', password: 'Admin123!' })
     assert.equal(errorsOf(r).email, 'И-мэйл хаяг буруу байна')
   })
 
@@ -107,8 +107,9 @@ describe('Хурал', () => {
   })
 })
 
-describe('Санал асуулга', () => {
-  const valid = { title: 'Тоглоомын талбай', options: ['Тийм', 'Үгүй'] }
+describe('Санал асуулга (олон асуулттай)', () => {
+  const single = { title: 'Дэмжиж байна уу?', type: 'single', options: ['Тийм', 'Үгүй'] }
+  const valid = { title: 'Тоглоомын талбай', questions: [single] }
 
   it('цагийн бүстэй ISO огноог хүлээн авна (z.iso.datetime)', () => {
     const r = s.poll.safeParse({ ...valid, endsAt: '2026-12-31T18:00:00+08:00' })
@@ -116,14 +117,68 @@ describe('Санал асуулга', () => {
     assert.equal(s.poll.safeParse({ ...valid, endsAt: '2026-12-31' }).success, false)
   })
 
-  it('хоосон сонголтыг хасаад 2-оос цөөн бол татгалзана', () => {
-    const r = s.poll.safeParse({ ...valid, options: ['Тийм', ''] })
-    assert.equal(errorsOf(r).options, 'Дор хаяж 2 сонголт оруулна уу')
+  it('анхдагчаар нэг удаа хариулах, нэртэй, асуулт заавал', () => {
+    const r = s.poll.safeParse(valid)
+    assert.equal(r.data.oneResponse, true)
+    assert.equal(r.data.allowAnonymous, false)
+    assert.equal(r.data.questions[0].required, true)
+  })
+
+  it('асуултгүй бол татгалзана', () => {
+    const r = s.poll.safeParse({ ...valid, questions: [] })
+    assert.equal(errorsOf(r).questions, 'Дор хаяж 1 асуулт оруулна уу')
+  })
+
+  it('сонголттой асуултад хоосон сонголтыг хасаад 2-оос цөөн бол татгалзана', () => {
+    const r = s.poll.safeParse({ ...valid, questions: [{ ...single, options: ['Тийм', ''] }] })
+    assert.equal(errorsOf(r)['questions.0.options'], 'Дор хаяж 2 сонголт оруулна уу')
   })
 
   it('давхардсан сонголтыг татгалзана', () => {
-    const r = s.poll.safeParse({ ...valid, options: ['Тийм', 'Тийм'] })
-    assert.equal(errorsOf(r).options, 'Сонголт давхардсан байна')
+    const r = s.poll.safeParse({ ...valid, questions: [{ ...single, options: ['Тийм', 'Тийм'] }] })
+    assert.equal(errorsOf(r)['questions.0.options'], 'Сонголт давхардсан байна')
+  })
+
+  it('текст асуултад сонголт шаардахгүй, ирсэн ч хадгалахгүй', () => {
+    const r = s.poll.safeParse({
+      ...valid,
+      questions: [{ title: 'Санал', type: 'long', required: false, options: ['илүүдэл'] }],
+    })
+    assert.equal(r.success, true)
+    assert.deepEqual(r.data.questions[0].options, [])
+  })
+
+  it('хариулт: асуулт бүрт optionIds эсвэл text', () => {
+    const r = s.vote.safeParse({ answers: [{ questionId: '1', optionIds: ['2', '3'] }, { questionId: 4, text: 'сайн' }] })
+    assert.equal(r.success, true)
+    assert.deepEqual(r.data.answers[0].optionIds, [2, 3])
+    assert.equal(s.vote.safeParse({ answers: [] }).success, false)
+  })
+})
+
+describe('Нууц үгийн бодлого', () => {
+  it('нэвтрэх үед шаардлага хангаагүй нууц үгийг татгалзана', () => {
+    const r = s.login.safeParse({ email: 'admin@soh.mn', password: 'admin123' })
+    const messages = r.error.issues.map((issue) => issue.message)
+    assert.deepEqual(messages, [
+      'Нууц үг том латин үсэг агуулсан байна',
+      'Нууц үг тусгай тэмдэгт агуулсан байна',
+    ])
+  })
+
+  it('нууц үг солиход нэвтрэх үеийн дүрмийг мөрдөнө', () => {
+    const change = (newPassword) => s.changePassword.safeParse({ currentPassword: 'x', newPassword }).success
+    assert.equal(change('Abc1!'), false) // богино
+    assert.equal(change('Abcdefg1'), false) // тусгай тэмдэгтгүй
+    assert.equal(change('Шинэнууц2026!'), false) // латин үсэггүй
+    assert.equal(change('Shine2026!'), true)
+  })
+
+  it('нууц үг солиход зөвшөөрсөн нууц үг нэвтрэхэд мөн зөвшөөрөгдөнө (түгжигдэхгүй)', () => {
+    for (const password of ['Shine2026!', 'Admin123!', 'Soh#Manager9']) {
+      assert.equal(s.changePassword.safeParse({ currentPassword: 'x', newPassword: password }).success, true)
+      assert.equal(s.login.safeParse({ email: 'admin@soh.mn', password }).success, true)
+    }
   })
 })
 

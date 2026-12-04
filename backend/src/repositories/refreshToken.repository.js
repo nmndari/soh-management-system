@@ -17,6 +17,15 @@ export const findValid = (tokenHash, conn = db) =>
     { tokenHash },
   )
 
+/** Хэрэглэгчийн бусад бүх төхөөрөмжийн нэвтрэлтийг хүчингүй болгоно (exceptHash-аас бусад) */
+export const revokeAllForUser = (userType, userId, exceptHash, conn = db) =>
+  conn.execute(
+    `UPDATE refresh_tokens SET revoked_at = SYSUTCDATETIME()
+     WHERE user_type = @userType AND user_id = @userId AND revoked_at IS NULL
+       AND (@exceptHash IS NULL OR token_hash <> @exceptHash)`,
+    { userType, userId, exceptHash: exceptHash ?? null },
+  )
+
 export const revoke = (tokenHash, conn = db) =>
   conn.execute(
     `UPDATE refresh_tokens SET revoked_at = SYSUTCDATETIME()

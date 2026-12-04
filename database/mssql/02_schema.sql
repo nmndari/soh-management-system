@@ -21,12 +21,16 @@ GO
 DROP VIEW  IF EXISTS dbo.v_resident_payment_status;
 DROP TABLE IF EXISTS dbo.payments;
 DROP TABLE IF EXISTS dbo.fee_charges;
+DROP TABLE IF EXISTS dbo.resident_notification_settings;
 DROP TABLE IF EXISTS dbo.device_tokens;
 DROP TABLE IF EXISTS dbo.notifications;
 DROP TABLE IF EXISTS dbo.complaint_replies;
 DROP TABLE IF EXISTS dbo.complaints;
-DROP TABLE IF EXISTS dbo.poll_votes;
+DROP TABLE IF EXISTS dbo.poll_answers;
+DROP TABLE IF EXISTS dbo.poll_responses;
+DROP TABLE IF EXISTS dbo.poll_votes;      -- хуучин бүтэц (05 migration-ээс өмнөх)
 DROP TABLE IF EXISTS dbo.poll_options;
+DROP TABLE IF EXISTS dbo.poll_questions;
 DROP TABLE IF EXISTS dbo.polls;
 DROP TABLE IF EXISTS dbo.meeting_agenda_items;
 DROP TABLE IF EXISTS dbo.meetings;
@@ -281,6 +285,8 @@ CREATE TABLE dbo.polls (
     status       VARCHAR(10)    NOT NULL DEFAULT 'draft'
                  CHECK (status IN ('draft','active','closed')),
     notify       BIT            NOT NULL DEFAULT 0,
+    allow_anonymous BIT         NOT NULL CONSTRAINT DF_polls_allow_anonymous DEFAULT 0,  -- хариулагчийн нэрийг харуулахгүй
+    one_response    BIT         NOT NULL CONSTRAINT DF_polls_one_response DEFAULT 1,     -- нэг хүн нэг удаа
     created_by   INT            NULL REFERENCES dbo.admins(id),
     created_at   DATETIME2(0)   NOT NULL DEFAULT SYSUTCDATETIME(),
     updated_at   DATETIME2(0)   NOT NULL DEFAULT SYSUTCDATETIME(),
@@ -288,22 +294,47 @@ CREATE TABLE dbo.polls (
     CONSTRAINT CK_polls_dates CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at)
 );
 
-CREATE TABLE dbo.poll_options (
+-- Асуулт: single (нэг сонголт), multiple (олон сонголт), short / long (текст хариулт)
+CREATE TABLE dbo.poll_questions (
     id        INT IDENTITY(1,1) PRIMARY KEY,
     poll_id   INT           NOT NULL REFERENCES dbo.polls(id) ON DELETE CASCADE,
     position  SMALLINT      NOT NULL,
-    [text]    NVARCHAR(300) NOT NULL,
-    CONSTRAINT UQ_poll_option_position UNIQUE (poll_id, position)
+    title     NVARCHAR(500) NOT NULL,
+    type      VARCHAR(10)   NOT NULL CHECK (type IN ('single', 'multiple', 'short', 'long')),
+    required  BIT           NOT NULL DEFAULT 1,
+    CONSTRAINT UQ_poll_question_position UNIQUE (poll_id, position)
 );
 
-CREATE TABLE dbo.poll_votes (
-    id           BIGINT IDENTITY(1,1) PRIMARY KEY,
-    poll_id      INT          NOT NULL REFERENCES dbo.polls(id),            -- cascade нь option-оор дамжина
-    option_id    INT          NOT NULL REFERENCES dbo.poll_options(id) ON DELETE CASCADE,
-    resident_id  INT          NOT NULL REFERENCES dbo.residents(id),
-    created_at   DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT UQ_poll_vote UNIQUE (poll_id, resident_id)                   -- нэг хүн нэг санал
+CREATE TABLE dbo.poll_options (
+    id          INT IDENTITY(1,1) PRIMARY KEY,
+    poll_id     INT           NOT NULL REFERENCES dbo.polls(id) ON DELETE CASCADE,
+    -- polls → poll_options cascade аль хэдийн байгаа тул энд NO ACTION (олон cascade зам үүсгэхгүй)
+    question_id INT           NOT NULL CONSTRAINT FK_poll_options_question REFERENCES dbo.poll_questions(id),
+    position    SMALLINT      NOT NULL,
+    [text]      NVARCHAR(300) NOT NULL,
+    CONSTRAINT UQ_poll_option_position UNIQUE (question_id, position)
 );
+
+-- Оршин суугчийн нэг удаагийн хариулт (one_response = 1 бол нэг хүнд нэг мөр)
+CREATE TABLE dbo.poll_responses (
+    id           BIGINT IDENTITY(1,1) PRIMARY KEY,
+    poll_id      INT          NOT NULL REFERENCES dbo.polls(id) ON DELETE CASCADE,
+    resident_id  INT          NOT NULL REFERENCES dbo.residents(id),
+    created_at   DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_poll_responses_poll_resident ON dbo.poll_responses(poll_id, resident_id);
+
+-- Асуулт бүрийн хариулт: сонголттой асуултад option_id (олон сонголтод хэд хэдэн мөр), текстэд text_value
+CREATE TABLE dbo.poll_answers (
+    id           BIGINT IDENTITY(1,1) PRIMARY KEY,
+    response_id  BIGINT         NOT NULL REFERENCES dbo.poll_responses(id) ON DELETE CASCADE,
+    question_id  INT            NOT NULL REFERENCES dbo.poll_questions(id),
+    option_id    INT            NULL REFERENCES dbo.poll_options(id),
+    text_value   NVARCHAR(2000) NULL,
+    CONSTRAINT CK_poll_answer_value CHECK (option_id IS NOT NULL OR text_value IS NOT NULL)
+);
+CREATE INDEX IX_poll_answers_question ON dbo.poll_answers(question_id) INCLUDE (option_id);
+CREATE INDEX IX_poll_answers_option ON dbo.poll_answers(option_id);
 
 /* ---------- Санал гомдол ---------- */
 CREATE TABLE dbo.complaints (
@@ -357,6 +388,18 @@ CREATE TABLE dbo.device_tokens (
     created_at   DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
     updated_at   DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT UQ_device_token UNIQUE (fcm_token)
+);
+
+-- Оршин суугчийн мэдэгдлийн тохиргоо. Мөр байхгүй бол бүгд асаалттай.
+-- Утсан дээр гарах мэдэгдэлд үйлчилнэ; апп доторх жагсаалтад бүх мэдэгдэл хадгалагдана.
+CREATE TABLE dbo.resident_notification_settings (
+    resident_id    INT          NOT NULL PRIMARY KEY REFERENCES dbo.residents(id) ON DELETE CASCADE,
+    push_enabled   BIT          NOT NULL DEFAULT 1,
+    announcements  BIT          NOT NULL DEFAULT 1,
+    meetings       BIT          NOT NULL DEFAULT 1,
+    polls          BIT          NOT NULL DEFAULT 1,
+    complaints     BIT          NOT NULL DEFAULT 1,
+    updated_at     DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME()
 );
 GO
 

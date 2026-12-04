@@ -24,34 +24,59 @@ BEGIN TRAN;
 /* ---------- Санал асуулга (US_04, US_11) ---------- */
 IF NOT EXISTS (SELECT 1 FROM dbo.polls WHERE soh_id = @soh)
 BEGIN
-    DECLARE @p1 INT, @p2 INT;
+    DECLARE @p1 INT, @p2 INT, @q INT;
 
-    -- Идэвхтэй: санал өгөх боломжтой (12-р сарын 1 хүртэл)
-    INSERT INTO dbo.polls (soh_id, title, description, audience, starts_at, ends_at, status, notify, created_by)
+    -- Идэвхтэй: санал өгөх боломжтой (12-р сарын 31 хүртэл), 3 төрлийн асуулттай
+    INSERT INTO dbo.polls (soh_id, title, description, audience, starts_at, ends_at, status, notify,
+                           allow_anonymous, one_response, created_by)
     VALUES (@soh, N'Тоглоомын талбай шинэчлэх эсэх',
             N'Хашааны тоглоомын талбайг 2027 оны хавар шинэчлэх. Төсөв 4.5 сая ₮, СӨХ-ийн сангаас.',
-            'all', '2026-11-15T00:00:00', '2026-12-01T15:00:00', 'active', 1, @admin);
+            'all', '2026-11-15T00:00:00', '2026-12-31T10:00:00', 'active', 1, 0, 1, @admin);
     SET @p1 = SCOPE_IDENTITY();
-    INSERT INTO dbo.poll_options (poll_id, position, [text]) VALUES
-      (@p1, 1, N'Зөвшөөрч байна'), (@p1, 2, N'Татгалзаж байна'), (@p1, 3, N'Дараа жил хийх');
+
+    INSERT INTO dbo.poll_questions (poll_id, position, title, type, required)
+    VALUES (@p1, 1, N'Тоглоомын талбайг шинэчлэхийг дэмжиж байна уу?', 'single', 1);
+    SET @q = SCOPE_IDENTITY();
+    INSERT INTO dbo.poll_options (poll_id, question_id, position, [text]) VALUES
+      (@p1, @q, 1, N'Зөвшөөрч байна'), (@p1, @q, 2, N'Татгалзаж байна'), (@p1, @q, 3, N'Дараа жил хийх');
+
+    INSERT INTO dbo.poll_questions (poll_id, position, title, type, required)
+    VALUES (@p1, 2, N'Ямар тоглоом нэмэх нь зүйтэй вэ?', 'multiple', 0);
+    SET @q = SCOPE_IDENTITY();
+    INSERT INTO dbo.poll_options (poll_id, question_id, position, [text]) VALUES
+      (@p1, @q, 1, N'Савлуур'), (@p1, @q, 2, N'Гулсуур'), (@p1, @q, 3, N'Элсэн талбай');
+
+    INSERT INTO dbo.poll_questions (poll_id, position, title, type, required)
+    VALUES (@p1, 3, N'Нэмэлт санал', 'long', 0);
 
     -- Хаагдсан: үр дүн харагдана
-    INSERT INTO dbo.polls (soh_id, title, description, audience, starts_at, ends_at, status, notify, created_by)
+    INSERT INTO dbo.polls (soh_id, title, description, audience, starts_at, ends_at, status, notify,
+                           allow_anonymous, one_response, created_by)
     VALUES (@soh, N'Орцны цэвэрлэгээний давтамж',
             N'Орцны цэвэрлэгээг долоо хоногт хэдэн удаа хийх вэ?',
-            'all', '2026-10-20T00:00:00', '2026-11-05T15:00:00', 'closed', 0, @admin);
+            'all', '2026-10-20T00:00:00', '2026-11-05T15:00:00', 'closed', 0, 1, 1, @admin);
     SET @p2 = SCOPE_IDENTITY();
-    INSERT INTO dbo.poll_options (poll_id, position, [text]) VALUES
-      (@p2, 1, N'Долоо хоногт 1 удаа'), (@p2, 2, N'Долоо хоногт 2 удаа');
 
-    -- Хаагдсан асуулгын санал (5 хүн)
-    INSERT INTO dbo.poll_votes (poll_id, option_id, resident_id)
-    SELECT @p2,
-           (SELECT id FROM dbo.poll_options WHERE poll_id = @p2 AND position = CASE WHEN r.rn <= 2 THEN 1 ELSE 2 END),
-           r.id
-    FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM dbo.residents
-          WHERE soh_id = @soh AND deleted_at IS NULL) r
-    WHERE r.rn <= 5;
+    INSERT INTO dbo.poll_questions (poll_id, position, title, type, required)
+    VALUES (@p2, 1, N'Орцны цэвэрлэгээг долоо хоногт хэдэн удаа хийх вэ?', 'single', 1);
+    SET @q = SCOPE_IDENTITY();
+    INSERT INTO dbo.poll_options (poll_id, question_id, position, [text]) VALUES
+      (@p2, @q, 1, N'Долоо хоногт 1 удаа'), (@p2, @q, 2, N'Долоо хоногт 2 удаа');
+
+    -- Хаагдсан асуулгын хариулт (5 хүн: 2 нь 1-р сонголт, 3 нь 2-р сонголт)
+    DECLARE @r TABLE (resident_id INT, rn INT);
+    INSERT INTO @r
+    SELECT id, ROW_NUMBER() OVER (ORDER BY id) FROM dbo.residents WHERE soh_id = @soh AND deleted_at IS NULL;
+
+    INSERT INTO dbo.poll_responses (poll_id, resident_id)
+    SELECT @p2, resident_id FROM @r WHERE rn <= 5;
+
+    INSERT INTO dbo.poll_answers (response_id, question_id, option_id)
+    SELECT pr.id, @q,
+           (SELECT id FROM dbo.poll_options WHERE question_id = @q AND position = CASE WHEN r.rn <= 2 THEN 1 ELSE 2 END)
+    FROM dbo.poll_responses pr
+    JOIN @r r ON r.resident_id = pr.resident_id
+    WHERE pr.poll_id = @p2;
 END
 
 /* ---------- Санал гомдол, засварын хүсэлт (US_05) ---------- */
@@ -83,8 +108,9 @@ COMMIT;
 GO
 
 SELECT 'polls' AS tbl, COUNT(*) AS cnt FROM dbo.polls
+UNION ALL SELECT 'poll_questions', COUNT(*) FROM dbo.poll_questions
 UNION ALL SELECT 'poll_options', COUNT(*) FROM dbo.poll_options
-UNION ALL SELECT 'poll_votes', COUNT(*) FROM dbo.poll_votes
+UNION ALL SELECT 'poll_responses', COUNT(*) FROM dbo.poll_responses
 UNION ALL SELECT 'complaints', COUNT(*) FROM dbo.complaints
 UNION ALL SELECT 'complaint_replies', COUNT(*) FROM dbo.complaint_replies;
 GO

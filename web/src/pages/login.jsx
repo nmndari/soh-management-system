@@ -22,6 +22,7 @@ function Login() {
   const [rememberMe, setRememberMe] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [showForgot, setShowForgot] = useState(false)
 
   const validatePassword = (value) => {
     if (value.length < 8) return 'Нууц үг 8-аас доошгүй тэмдэгттэй байна.'
@@ -165,11 +166,20 @@ function Login() {
               <button
                 type="button"
                 className="forgot-button"
-                onClick={() => alert('Нууц үг сэргээх хэсгийг дараа хөгжүүлнэ.')}
+                aria-expanded={showForgot}
+                onClick={() => setShowForgot((prev) => !prev)}
               >
                 Нууц үг мартсан?
               </button>
             </div>
+
+            {showForgot && (
+              <div className="login-info" role="status">
+                Нууц үгээ сэргээхийн тулд СӨХ-ийн системийн админд хандана уу.
+                Админ таны нууц үгийг шинэчилж өгнө. Нэвтэрсний дараа
+                Тохиргоо → Хувийн мэдээлэл хэсгээс өөрийн нууц үгээ сольж болно.
+              </div>
+            )}
 
             {error && (
               <p className="login-error" role="alert">

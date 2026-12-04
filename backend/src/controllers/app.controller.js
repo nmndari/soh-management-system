@@ -36,7 +36,7 @@ export const poll = async (req, res) =>
   res.json({ data: await pollService.getForResident(req.resident, req.params.id) })
 export const vote = async (req, res) =>
   res.status(201).json({
-    data: await pollService.vote(req.resident, req.params.id, req.body.optionId),
+    data: await pollService.respond(req.resident, req.params.id, req.body.answers),
   })
 export const pollResults = async (req, res) =>
   res.json({ data: await pollService.getResultsForResident(req.resident, req.params.id) })
@@ -69,9 +69,20 @@ export const reportSummary = async (req, res) =>
 
 /* Мэдэгдэл, төхөөрөмж */
 export const notifications = async (req, res) => {
-  const { unread, limit } = req.validatedQuery
-  res.json(await notificationService.listForResident(req.resident.id, { unreadOnly: unread, limit }))
+  const { unread, limit, afterId, alertOnly } = req.validatedQuery
+  res.json(
+    await notificationService.listForResident(req.resident.id, {
+      unreadOnly: unread,
+      limit,
+      afterId,
+      alertOnly,
+    }),
+  )
 }
+export const notificationSettings = async (req, res) =>
+  res.json({ data: await notificationService.getSettings(req.resident.id) })
+export const saveNotificationSettings = async (req, res) =>
+  res.json({ data: await notificationService.saveSettings(req.resident.id, req.body) })
 export const readNotification = async (req, res) => {
   await notificationService.markReadForResident(req.resident.id, req.params.id)
   res.status(204).end()

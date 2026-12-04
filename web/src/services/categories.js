@@ -17,6 +17,12 @@ export function getCategories(type) {
   return cache.get(type)
 }
 
+/** Тохиргооноос ангилал өөрчлөгдөхөд дахин ачаалуулна */
+export function clearCategoryCache(type) {
+  if (type) cache.delete(type)
+  else cache.clear()
+}
+
 /** Ангиллын нэрээр id олно (веб маягтууд нэрээр ажилладаг) */
 export async function categoryIdByName(type, name) {
   const list = await getCategories(type)

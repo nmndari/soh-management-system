@@ -1,8 +1,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import HeaderSearch from './HeaderSearch'
 import {
-  Search,
   Bell,
   ChevronDown,
   UserRound,
@@ -28,6 +28,15 @@ const iconByType = {
   resident_created: Users,
   announcement_published: Megaphone,
   meeting_scheduled: CalendarDays,
+}
+
+// Мэдэгдлийн refType → нээх хуудас
+const notificationPaths = {
+  complaint: '/complaints',
+  resident: '/residents',
+  announcement: '/announcements',
+  meeting: '/meetings',
+  poll: '/voting',
 }
 
 // '2026-11-17T03:20:00Z' → '5 минутын өмнө'
@@ -128,18 +137,24 @@ function Header() {
     navigate('/', { replace: true })
   }
 
-  const goToSettings = () => {
+  const goToSettings = (hash = '') => {
     setShowProfile(false)
-    navigate('/settings')
+    navigate(`/settings${hash}`)
+  }
+
+  // Мэдэгдлийг дарахад уншсан болгож, холбогдох хуудас руу шилжинэ
+  const openNotification = (item) => {
+    markAsRead(item.id)
+    const path = notificationPaths[item.refType]
+    if (path) {
+      setShowNotifications(false)
+      navigate(path)
+    }
   }
 
   return (
     <header className="top-header" ref={headerRef}>
-      <div className="header-search">
-        <Search size={18} />
-        <input placeholder="Хайх..." />
-        <kbd>⌘ K</kbd>
-      </div>
+      <HeaderSearch />
 
       <div className="header-actions">
 
@@ -194,7 +209,7 @@ function Header() {
                       <button
                         key={item.id}
                         className={`notification-item ${!item.read ? 'unread' : ''}`}
-                        onClick={() => markAsRead(item.id)}
+                        onClick={() => openNotification(item)}
                       >
                         <div className="notification-icon">
                           <Icon size={18} />
@@ -264,7 +279,7 @@ function Header() {
 
               <button
                 className="profile-menu-item"
-                onClick={goToSettings}
+                onClick={() => goToSettings('#profile')}
               >
                 <UserRound size={17} />
                 <span>Хувийн мэдээлэл</span>
@@ -272,7 +287,7 @@ function Header() {
 
               <button
                 className="profile-menu-item"
-                onClick={goToSettings}
+                onClick={() => goToSettings()}
               >
                 <Settings size={17} />
                 <span>Системийн тохиргоо</span>
