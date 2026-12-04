@@ -1,0 +1,35 @@
+groups:
+  - name: soh-backend
+    rules:
+      # Threshold alert: секундэд 5-аас олон хүсэлт 15 секунд үргэлжилбэл
+      - alert: SohHighRequestRate
+        expr: sum(rate(http_requests_total{job="soh-backend"}[1m])) > 5
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "СӨХ backend-д ачаалал өндөр байна"
+          description: "Хүсэлтийн хурд {{ $value | printf \"%.1f\" }} req/s (босго: 5 req/s)."
+
+      # 95% хүсэлтийн хариу 0.5 секундээс удаан
+      - alert: SohSlowResponses
+        expr: >
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="soh-backend"}[1m]))
+          ) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "СӨХ backend удаан хариулж байна"
+          description: "p95 хариу өгөх хугацаа {{ $value | printf \"%.2f\" }}s (босго: 0.5s)."
+
+      # Сервер унтарсан / /metrics хүрэхгүй
+      - alert: SohBackendDown
+        expr: up{job="soh-backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "СӨХ backend ажиллахгүй байна"
+          description: "Prometheus {{ $labels.instance }}-ийг 30 секундээс дээш scrape хийж чадсангүй."
