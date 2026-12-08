@@ -625,161 +625,177 @@ String? validateEmail(String email) {
 }
 ```
 
-# Лаборатори 13 (14-р долоо хоног): Prometheus, Grafana ашиглан хяналтын самбар байгуулах
+# Лаборатори 13 (14-р долоо хоног): Prometheus ба Grafana ашиглан хяналтын самбар байгуулах
 
-СӨХ backend-ээс metrics цуглуулж Prometheus-т холбосон. Grafana дээр 9 panel-тай хяналтын самбар байгуулсан. Хиймэл ачаалал өгч, өөрчлөлт бодит хугацаанд харагдаж буйг шалгасан. Мөн threshold-той alert дүрэм тохируулсан.
+Энэхүү лабораторийн ажлаар **СӨХ Backend** системийн ажиллагаа, хурд, алдаа болон нөөцийн зарцуулалтыг бодит цаг хугацаанд хянах мониторингийн орчныг Docker Compose ашиглан байгуулсан.
 
-## Зорилго
+---
 
-1. Prometheus, Grafana-г Docker Compose ашиглан локал орчинд ажиллуулах.
-2. Аппликейшнаас metrics цуглуулж Prometheus-т холбох.
-3. Grafana dashboard бүтээж, metrics-ийг дүрслэн харуулах.
+## 1. Ашигласан технологи ба тэдгээрийн үүрэг
 
-## Бүтэц
+Системийн хяналтыг хоёр үндсэн хэрэгслийн тусламжтайгаар шийдсэн:
 
-```
+* **Prometheus (`:9090`) — Өгөгдөл цуглуулагч ба шинжлэгч:** Backend серверийн `/metrics` хаяг руу 5 секунд тутам хандаж (`scrape`), хүсэлтийн тоо, хариу өгөх хугацаа зэрэг тоон үзүүлэлтүүдийг цаг хугацааны дарааллаар хадгална. Мөн урьдчилан заасан босго утга (`threshold`) давсан үед сэрэмжлүүлэг (`alert`) үүсгэнэ.
+* **Grafana (`:3001`) — Дүрслэн харуулагч (Dashboard):** Prometheus-ийн цуглуулсан түүхий тоон өгөгдлийг хүний нүдэнд ойлгомжтой шугаман график, хүснэгт, хэмжигч бүхий 9 panel-тай хяналтын самбар болгон харуулна.
+
+**Өгөгдлийн урсгал:**
+`СӨХ Backend (:4000/metrics)` ➔ *(5 сек тутам татна)* ➔ `Prometheus (:9090)` ➔ *(PromQL-ээр уншина)* ➔ `Grafana Dashboard (:3001)`
+
+---
+
+## 2. Лабораторийн зорилго
+
+1. **Мониторингийн орчин босгох:** Prometheus болон Grafana-г Docker Compose ашиглан локал орчинд тохируулж ажиллуулах.
+2. **Metrics холбох:** Backend аппликейшнаас хэмжүүрүүдийг (`prom-client`) гаргаж, Prometheus-ээр цуглуулах.
+3. **Хяналтын самбар ба Alert:** Grafana dashboard бүтээж, хиймэл ачааллын үеийн өөрчлөлт болон alert дүрмийн ажиллагааг бодитоор шалгах.
+
+---
+
+## 3. Төслийн бүтэц ба файлуудын тайлбар
+
+```text
 monitoring/
-├── docker-compose.yml                 # Prometheus (9090), Grafana (3001)
-├── up.sh                              # WSL дээр Windows хостын IP-г олоод compose-ийг асаана
-├── load-test.mjs                      # Хиймэл ачаалал үүсгэгч (нэмэлт сангүй)
-├── .env.example                       # Grafana админы нэр, нууц үг (.env нь git-д орохгүй)
+├── docker-compose.yml                 # Prometheus (9090), Grafana (3001) контейнерүүдийг асаах тохиргоо
+├── up.sh                              # WSL орчинд Windows хостын IP-г олж compose-ийг асаах скрипт
+├── load-test.mjs                      # Системд хиймэл ачаалал өгөх тест скрипт (нэмэлт сангүй)
+├── .env.example                       # Grafana админы нууц үгийн загвар (.env файл git-д орохгүй)
 ├── prometheus/
-│   ├── prometheus.yml                 # scrape target: soh-backend /metrics
-│   └── alert.rules.yml                # 3 alert дүрэм
+│   ├── prometheus.yml                 # Scrape тохиргоо (soh-backend-ээс 5 сек тутам өгөгдөл татна)
+│   └── alert.rules.yml                # Сэрэмжлүүлэг өгөх 3 alert дүрэм
 └── grafana/
-    ├── provisioning/datasources/      # Prometheus data source автоматаар нэмэгдэнэ
-    ├── provisioning/dashboards/       # Dashboard-ыг файлаас ачаална
-    └── dashboards/soh-backend.json    # "СӨХ Backend хяналт" dashboard
-backend/src/middlewares/metrics.js     # prom-client: /metrics endpoint ба хэмжүүрүүд
-lab13_monitoring/                      # Screenshot, ачааллын үр дүн, /metrics жишээ
+    ├── provisioning/datasources/      # Prometheus-ийг дата эх сурвалжаар автоматаар холбох тохиргоо
+    ├── provisioning/dashboards/       # Dashboard-ыг JSON файлаас автоматаар унших тохиргоо
+    └── dashboards/soh-backend.json    # 9 panel бүхий "СӨХ Backend хяналт" самбарын код
+backend/src/middlewares/metrics.js     # prom-client ашиглан /metrics endpoint үүсгэх middleware
+lab13_monitoring/                      # Тайлангийн зураг (screenshot), ачааллын үр дүн, /metrics жишээ
 ```
 
-## Алхам 1–4: Docker Compose ба ажиллуулах
+---
 
-Backend нь Windows дээрх MSSQL-д Windows authentication-аар холбогддог. Тиймээс backend-ийг контейнер биш, хост дээр 4000 портоор ажиллуулсан. Prometheus түүнийг `host.docker.internal:4000` хаягаар уншина.
-- **Docker Desktop:** энэ хаяг автоматаар ажиллана.
-- **WSL доторх Docker Engine:** `up.sh` скрипт Windows хостын IP-г (WSL-ийн default gateway) `HOST_IP` хувьсагчаар `extra_hosts`-д дамжуулна.
+## 4. Ажиллуулах заавар ба Архитектурын шийдэл
+
+### Яагаад Backend-ийг Docker дотор биш хост дээр ажиллуулсан бэ?
+СӨХ Backend нь Windows дээрх **MSSQL** өгөгдлийн сантай **Windows Authentication**-аар холбогддог тул хост машин дээр (`4000` порт) ажиллуулсан. Харин Docker доторх Prometheus нь хост руу `host.docker.internal:4000` хаягаар хандаж өгөгдлөө татна:
+* **Docker Desktop:** `host.docker.internal` хаяг шууд автоматаар танигдана.
+* **WSL доторх Docker Engine:** `up.sh` скрипт нь WSL-ийн default gateway-ээс Windows хостын IP хаягийг авч `HOST_IP` хувьсагчаар `extra_hosts`-д дамжуулснаар контейнер хосттой холбогдоно.
+
+### Асаах дараалал
 
 ```bash
-# 1. Backend (Windows)
+# 1. Backend серверийг Windows хост дээр асаах
 cd backend && npm run dev                   # http://localhost:4000/metrics
 
-# 2. Grafana-гийн нууц үг (кодонд бичихгүй)
-cp monitoring/.env.example monitoring/.env  # GRAFANA_ADMIN_PASSWORD-оо бөглөнө
+# 2. Grafana-гийн админ нууц үгийг тохируулах (нууц үгийг код дотор хатуу бичээгүй)
+cp monitoring/.env.example monitoring/.env  # .env дотор GRAFANA_ADMIN_PASSWORD утгыг оруулна
 
-# 3. Prometheus + Grafana
+# 3. Prometheus болон Grafana-г асаах
 cd monitoring && ./up.sh                    # эсвэл: docker compose up -d
 
-# 4. Хиймэл ачаалал
+# 4. Хиймэл ачаалал өгч шалгах (2 минут, 10 зэрэгцээ урсгал)
 node monitoring/load-test.mjs --duration 120 --concurrency 10
 ```
 
-| Сервис | Хаяг |
-|---|---|
-| Backend metrics | http://localhost:4000/metrics |
-| Prometheus UI | http://localhost:9090 (Targets: `/targets`, Alerts: `/alerts`) |
-| Grafana | http://localhost:3001 (нэвтрэлгүйгээр зөвхөн харах эрхтэй, засахдаа `.env`-ийн админаар нэвтэрнэ) |
+| Сервис | Хандах хаяг | Тайлбар |
+| :--- | :--- | :--- |
+| **Backend Metrics** | `http://localhost:4000/metrics` | Аппликейшны түүхий хэмжүүрүүд |
+| **Prometheus UI** | `http://localhost:9090` | `/targets` (холболт шалгах), `/alerts` (сэрэмжлүүлэг харах) |
+| **Grafana Dashboard** | `http://localhost:3001` | Хяналтын самбар (шууд харах эрхтэй, засах бол `.env`-ийн админаар нэвтэрнэ) |
 
-Grafana-гийн админы нууц үгийг `docker-compose.yml`-д бичээгүй. Түүнийг `monitoring/.env`-ээс `${GRAFANA_ADMIN_PASSWORD:?...}` хэлбэрээр уншдаг. Утга өгөөгүй бол compose асахгүй.
+> **Аюулгүй байдлын шийдэл:** `docker-compose.yml` дотор нууц үг бичээгүй бөгөөд `${GRAFANA_ADMIN_PASSWORD:?...}` хэлбэрээр `.env`-ээс уншдаг. Хэрэв нууц үг тохируулаагүй бол контейнер асахгүй.
 
-## Алхам 2: Metrics endpoint (`prom-client`)
+---
 
-[`backend/src/middlewares/metrics.js`](backend/src/middlewares/metrics.js) нь хүсэлт бүрийг хэмжиж, `GET /metrics`-ээр Prometheus форматаар гаргана.
+## 5. Хэрэгжүүлсэн үндсэн хэсгүүд
 
-| Metric | Төрөл | Тайлбар |
-|---|---|---|
-| `http_requests_total{method,route,status}` | Counter | Нийт хүсэлтийн тоо (request count) |
-| `http_request_duration_seconds{method,route,status}` | Histogram | Хариу өгөх хугацаа (response time), 5 ms–5 s bucket |
-| `http_requests_in_flight` | Gauge | Яг одоо боловсруулагдаж буй хүсэлт |
-| `process_*`, `nodejs_*` | Default | CPU, санах ой, heap, event loop lag, GC |
+### А. Metrics Endpoint хөгжүүлэлт (`backend/src/middlewares/metrics.js`)
+`prom-client` сан ашиглан ирж буй HTTP хүсэлт бүрийг бүртгэж, `GET /metrics` хаягаар Prometheus-т ойлгомжтой форматаар гаргасан.
 
-Шийдвэрүүд:
-- **`route` label-д бодит URL биш, route-ийн загварыг бичнэ.** Жишээ нь `/api/v1/complaints/12` биш `/api/v1/complaints/:id`. ID бүр тусдаа цуваа үүсгэвэл Prometheus-ийн санах ой хязгааргүй өснө (high cardinality).
-- **Аль ч route-д тохироогүй хүсэлтийг `unmatched` гэж тэмдэглэнэ.** Үүнд 404 болон нэвтрэлтийн middleware-ийн буцаасан 401 орно.
-- **`/metrics` өөрийгөө тоолохгүй.** Ингэснээр Prometheus 5 секунд тутам уншихад статистик гажихгүй.
-- **Хэмжилтийг `res.once('close')` дээр бүртгэнэ.** Хариу дууссан болон клиент тасарсан аль ч тохиолдолд in-flight тоолуур буурна.
-- **Тест:** [`backend/test/metrics.test.js`](backend/test/metrics.test.js) нь route загвар, ID-гүй label, `/metrics`-ийг тоолохгүй байхыг шалгана. Backend-ийн нийт 36 тест давсан.
+| Metric нэр | Төрөл | Юуг хэмждэг вэ? |
+| :--- | :--- | :--- |
+| `http_requests_total{method,route,status}` | **Counter** | Нийт ирсэн хүсэлтийн тоо (зөвхөн өсөх утга) |
+| `http_request_duration_seconds{method,route,status}` | **Histogram** | Хариу өгөх хугацаа (5 ms-ээс 5 s хүртэлх багцуудаар) |
+| `http_requests_in_flight` | **Gauge** | Яг одоо сервер дээр боловсруулагдаж буй хүсэлтийн тоо |
+| `process_*`, `nodejs_*` | **Default** | CPU, санах ой (RAM/Heap), event loop lag, GC зэрэг системийн нөөц |
 
-Гаралтын жишээ: [`lab13_monitoring/metrics-sample.txt`](lab13_monitoring/metrics-sample.txt)
+**Инженерийн чухал шийдвэрүүд:**
+* **High Cardinality-ээс сэргийлсэн:** `route` шошгод `/api/v1/complaints/12` гэх мэт бодит ID биш `/api/v1/complaints/:id` загварыг бичсэн. ID бүрээр тусдаа цуваа үүсгэвэл Prometheus-ийн санах ой дүүрэх эрсдэлтэй.
+* **`unmatched` ангилал:** Аль ч замд таараагүй (404) болон нэвтрэх эрхгүй (401) хүсэлтүүдийг `unmatched` гэж нэгтгэсэн.
+* **Өөрийгөө тоолохгүй:** Prometheus 5 секунд тутам `/metrics` руу хандах үед статистик гажуудуулахгүйн тулд энэ замыг тоолуураас хассан.
+* **Найдвартай бүртгэл:** Хэмжилтийг `res.once('close')` эвент дээр бүртгэсэн тул хэрэглэгч холболтоо гэнэт тасалсан ч `in_flight` тоолуур зөв буурна.
+* **Автомат тест:** [`backend/test/metrics.test.js`](backend/test/metrics.test.js) файлаар дээрх логикуудыг шалгаж, backend-ийн нийт 36 тест амжилттай давсан.
 
-```
+Гаралтын жишээ ([`lab13_monitoring/metrics-sample.txt`](lab13_monitoring/metrics-sample.txt)):
+```text
 http_requests_total{method="GET",route="/api/v1/app/config",status="200",app="soh-backend"} 21314
 http_request_duration_seconds_bucket{le="0.01",app="soh-backend",method="GET",route="/health",status="200"} 11822
 ```
 
-## Алхам 3, 5: Prometheus тохиргоо ба шалгалт
-
-[`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml)-д backend-ийг `soh-backend` job болгон бүртгэсэн. Scrape хийх давтамж 5 секунд. Prometheus UI-ийн Targets хуудсанд хоёр target хоёулаа `UP` байна:
+### Б. Prometheus тохиргоо ба Targets шалгалт
+[`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml) файлд `soh-backend` job-ийг бүртгэж, 5 секунд тутам өгөгдөл татахаар тохируулсан. Prometheus UI дээр хоёр target хоёулаа **UP** (ажиллаж байгаа) төлөвтэй байна:
 
 ![Prometheus targets](lab13_monitoring/prometheus-targets.png)
 
-## Алхам 6–7: Grafana data source ба dashboard
+### В. Grafana Provisioning ба 9 Panel-тай Dashboard
+Grafana дээрх тохиргоог гараар хийхийн оронд **Provisioning** ашиглан код хэлбэрээр хадгалсан. Ингэснээр `docker compose up` хийхэд Data source болон Dashboard шууд бэлэн ачаалагдана:
+* Data source: [`grafana/provisioning/datasources/prometheus.yml`](grafana/provisioning/datasources/prometheus.yml)
+* Dashboard: [`grafana/dashboards/soh-backend.json`](grafana/dashboards/soh-backend.json)
 
-Data source болон dashboard-ыг гараар нэмээгүй, **provisioning**-оор файлаас ачаалдаг:
-- Data source: [`grafana/provisioning/datasources/prometheus.yml`](monitoring/grafana/provisioning/datasources/prometheus.yml)
-- Dashboard: [`grafana/dashboards/soh-backend.json`](monitoring/grafana/dashboards/soh-backend.json)
+**"СӨХ Backend хяналт" самбарын 9 panel (5 секунд тутам шинэчлэгдэнэ):**
 
-Ингэснээр `docker compose up` хийхэд бэлэн dashboard гарч ирнэ. Хувилбарын хяналтад (git) хадгалагддаг.
+| № | Panel-ийн нэр | Ашигласан PromQL | Харагдах мэдээлэл |
+| :-: | :--- | :--- | :--- |
+| 1 | **Сервер төлөв** | `up{job="soh-backend"}` | Ажиллаж байна (`1`) эсвэл унтарсан (`0`) |
+| 2 | **Хүсэлтийн хурд** | `sum(rate(http_requests_total[1m]))` | Секундэд ирж буй хүсэлтийн тоо (req/s) |
+| 3 | **Нийт хүсэлт** | `sum(increase(http_requests_total[$__range]))` | Сонгосон хугацаанд ирсэн нийт хүсэлт |
+| 4 | **p95 хариу өгөх хугацаа** | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))` | Хүсэлтүүдийн 95%-ийнх нь хариу өгсөн дээд хугацаа |
+| 5 | **Алдааны хувь** | `sum(rate(http_requests_total{status=~"[45].."}[1m])) / sum(rate(http_requests_total[1m]))` | Нийт хүсэлтэд эзлэх 4xx, 5xx алдааны хувь |
+| 6 | **Route бүрээр** | `sum by (method, route) (rate(http_requests_total[1m]))` | Аль API зам руу хэр их хандалт ирж буйг ялгана |
+| 7 | **Хугацааны задаргаа** | `histogram_quantile(0.50/0.95/0.99, ...)` | Дундаж (p50) болон удаан хүсэлтүүдийн (p95, p99) харьцуулалт |
+| 8 | **HTTP статус кодоор** | `sum by (status) (rate(http_requests_total[1m]))` | 200 (амжилттай), 401 (эрхгүй) зэрэг хариуны задаргаа |
+| 9 | **Санах ой ба Lag** | `process_resident_memory_bytes`, `nodejs_heap_size_used_bytes`, `nodejs_eventloop_lag_p99_seconds` | Node.js процессын RAM зарцуулалт ба гацалт (lag) |
 
-"СӨХ Backend хяналт" dashboard (9 panel, 5 секунд тутам шинэчлэгдэнэ):
+### Г. Alert дүрмүүд (`monitoring/prometheus/alert.rules.yml`)
+Системд хэвийн бус ачаалал эсвэл саатал гарахад автоматаар мэдэгдэх 3 дүрэм тохируулсан:
 
-| Panel | PromQL |
-|---|---|
-| Сервер (ажиллаж байна / унтарсан) | `up{job="soh-backend"}` |
-| Хүсэлтийн хурд | `sum(rate(http_requests_total[1m]))` |
-| Нийт хүсэлт | `sum(increase(http_requests_total[$__range]))` |
-| p95 хариу өгөх хугацаа | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))` |
-| Алдааны хувь (4xx + 5xx) | `sum(rate(http_requests_total{status=~"[45].."}[1m])) / sum(rate(http_requests_total[1m]))` |
-| Хүсэлтийн тоо route бүрээр | `sum by (method, route) (rate(http_requests_total[1m]))` |
-| Хариу өгөх хугацаа p50/p95/p99 | `histogram_quantile(0.50/0.95/0.99, ...)` |
-| HTTP статус кодоор | `sum by (status) (rate(http_requests_total[1m]))` |
-| Санах ой, event loop lag | `process_resident_memory_bytes`, `nodejs_heap_size_used_bytes`, `nodejs_eventloop_lag_p99_seconds` |
+| Alert нэр | Нөхцөл (Threshold) | Түвшин | Тайлбар |
+| :--- | :--- | :--- | :--- |
+| **`SohHighRequestRate`** | `> 5 req/s` (15 сек үргэлжилбэл) | `warning` | Хүсэлтийн урсгал огцом ихэссэн |
+| **`SohSlowResponses`** | `p95 > 0.5s` (1 мин үргэлжилбэл) | `warning` | Серверийн хариу өгөх хурд удааширсан |
+| **`SohBackendDown`** | `up == 0` (30 сек үргэлжилбэл) | `critical` | Backend сервер унтарсан эсвэл холболт тасарсан |
 
-## Алхам 8: Alert дүрэм
+---
 
-[`monitoring/prometheus/alert.rules.yml`](monitoring/prometheus/alert.rules.yml):
+## 6. Хиймэл ачааллын туршилт ба үр дүн
 
-| Alert | Нөхцөл (threshold) | Түвшин |
-|---|---|---|
-| `SohHighRequestRate` | `sum(rate(http_requests_total[1m])) > 5` req/s, 15 секунд үргэлжилбэл | warning |
-| `SohSlowResponses` | p95 хариу өгөх хугацаа `> 0.5s`, 1 минут үргэлжилбэл | warning |
-| `SohBackendDown` | `up{job="soh-backend"} == 0`, 30 секунд үргэлжилбэл | critical |
+[`monitoring/load-test.mjs`](monitoring/load-test.mjs) скриптээр 2 минутын турш 10 зэрэгцээ урсгалаар (`concurrency 10`) системд ачаалал өгч шалгасан. Хэрэглэгчийн бүртгэл түгжигдэхээс сэргийлж `login` зам руу хандалгүй, нээлттэй endpoint (`200`) болон токенгүй хамгаалагдсан endpoint-уудыг (`401`) хольж илгээсэн.
 
-Ачаалал өгөх үед `SohHighRequestRate` alert `FIRING` төлөвт орсон (утга нь ≈287 req/s, босго 5 req/s). Бусад хоёр alert `INACTIVE` хэвээр үлдсэн:
+**Ачааллын үр дүн ([`lab13_monitoring/load-test-result.txt`](lab13_monitoring/load-test-result.txt)):**
+```text
+Нийт хүсэлт:  33,047 (дунджаар 275.4 req/s)
+Статусаар:    {"200": 24128, "401": 8919}
+Хугацаа:      p50: 11.3ms | p95: 28.8ms | p99: 41.1ms
+```
+
+**Ажиглагдсан өөрчлөлтүүд:**
+1. **Alert ажилласан байдал:** Хүсэлтийн хурд босго утгаас (`5 req/s`) давж ≈287 req/s хүрсэн тул **`SohHighRequestRate`** alert **`FIRING`** төлөвт орсон (бусад 2 alert `INACTIVE` хэвээр үлдсэн).
+2. **Grafana дээрх бодит өөрчлөлт:**
+   * Хүсэлтийн хурд огцом өсөж, статус кодын графикт `200` (ногоон) болон `401` (улбар шар) баганууд ялгарч харагдсан.
+   * Зориуд илгээсэн 401 хүсэлтүүдийн нөлөөгөөр алдааны хувь ≈28% болж харагдсан.
+   * p95 хариу өгөх хугацаа 10–30 ms орчимд тогтвортой байж, Node.js-ийн санах ой болон event loop lag бага зэрэг өссөн.
 
 ![Prometheus alerts](lab13_monitoring/prometheus-alerts.png)
 
-## Бие даах даалгавар: Ажиллагаатай хяналтын самбар
-
-1. **2-оос доошгүй metric:** request count (`http_requests_total`), response time (`http_request_duration_seconds`) болон in-flight, Node.js процессын metrics-ийг цуглуулсан.
-2. **3-аас доошгүй panel:** 9 panel-тай dashboard бүтээсэн.
-3. **Хиймэл ачаалал:** [`monitoring/load-test.mjs`](monitoring/load-test.mjs) нь 2 минутын турш 10 зэрэгцээ worker-оор хүсэлт илгээсэн.
-   - Нэвтрэлт шаардахгүй endpoint-ууд (200) болон токенгүй хамгаалагдсан endpoint-уудыг (401) холино.
-   - Login-ийг дууддаггүй. Олон буруу оролдлого хэрэглэгчийг түгжиж болзошгүй учраас.
-
-Ачааллын үр дүн ([`lab13_monitoring/load-test-result.txt`](lab13_monitoring/load-test-result.txt)):
-
-```
-Нийт хүсэлт:  33047 (275.4 req/s)
-Статусаар:    {"200":24128,"401":8919}
-Хугацаа:      p50 11.3ms, p95 28.8ms, p99 41.1ms
-```
-
-Ачаалал эхлэхэд dashboard дээр дараах өөрчлөлт бодит хугацаанд харагдсан:
-- Хүсэлтийн хурд 0-ээс ≈130 req/s хүрч өссөн.
-- Статус кодын график 200 (ногоон) ба 401 (улбар шар) баганаар дүүрсэн.
-- p95 хариу өгөх хугацаа ≈10–30 ms орчимд тогтворжсон.
-- Node.js-ийн санах ой ба event loop lag нэмэгдсэн.
-- Алдааны хувь ≈28% болсон. Энэ нь ачаалал үүсгэгч зориуд илгээсэн 401 хүсэлтүүдийн хувь юм.
-
 ![Grafana dashboard ачааллын үед](lab13_monitoring/grafana-dashboard.png)
 
-## Дүгнэлт
+---
 
-- **Код өөрчлөхгүйгээр сервисийн төлөвийг харах боломжтой болсон.** Backend-д нэг middleware нэмэхэд хангалттай байсан. Хүсэлтийн тоо, хугацаа, алдаа, процессын нөөцийг нэг дор харж байна.
-- **Histogram-оос дундаж биш, перцентиль (p95/p99) тооцно.** Цөөн удаан хүсэлт дунджид нуугддаг бол p95/p99-д тод харагдана.
-- **Тохиргоо бүхэлдээ кодоор хадгалагдана.** Grafana provisioning ба Prometheus-ийн дүрмүүд git-д байгаа тул орчныг дахин үүсгэхэд гар ажиллагаа хэрэггүй.
-- **Цаашид сайжруулах зүйлс:**
-  - Alertmanager нэмж, alert-ыг и-мэйл эсвэл Slack руу илгээх.
-  - Production орчинд `/metrics`-ийг зөвхөн дотоод сүлжээнд нээх.
-  - Backend-ийг SQL authentication-тай контейнер болгож compose-д нэгтгэх.
+## 7. Дүгнэлт ба Цаашдын сайжруулалт
+
+* **Хялбар интеграци:** Аппликейшны үндсэн бизнесийн логикт өөрчлөлт оруулалгүй, ганц middleware нэмснээр системийг бүрэн хянах боломжтой болсон.
+* **Перцентиль (p95/p99) ач холбогдол:** Дундаж хугацаа нь цөөн тооны удаан хүсэлтийг нуудаг бол p95/p99 үзүүлэлт нь хэрэглэгчдэд тулгарч буй бодит удаашралыг тод харуулдаг.
+* **Infrastructure as Code:** Бүх тохиргоо (`prometheus.yml`, `alert.rules.yml`, `soh-backend.json`) Git-д хадгалагдсан тул орчныг өөр компьютер дээр дахин босгоход гар ажиллагаа шаардахгүй.
+
+**Цаашид хийх сайжруулалт:**
+* **Alertmanager холбох:** `FIRING` болсон сэрэмжлүүлгийг Slack эсвэл и-мэйл рүү шууд мэдэгдэл болгон илгээдэг болгох.
+* **Хамгаалалт:** Production орчинд `/metrics` хаягийг гадаад сүлжээнээс хааж, зөвхөн дотоод сүлжээнд нээлттэй байлгах.
+* **Бүрэн контейнерчлэл:** Backend-ийг SQL Authentication-тэй болгож, `docker-compose.yml` дотор нэгтгэх.
